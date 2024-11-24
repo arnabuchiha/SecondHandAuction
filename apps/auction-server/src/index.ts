@@ -12,7 +12,8 @@ async function init(){
     let status = await cronjobEmulator.setAuctionDataForDay();
     if(status){
         const auctionService = new AuctionService();
-        auctionService.startMainAuction();
+        await auctionService.globalAuctionConfig();
+        await auctionService.startMainAuction();
     }
     console.log('updated to redisss',status);
 

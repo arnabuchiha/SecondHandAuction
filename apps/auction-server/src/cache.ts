@@ -1,6 +1,6 @@
 import Redis from "ioredis";
 require('dotenv').config();
-export const auctionCache = {
+export const auctionCache = [{
     
     "id": "6702f8e30b310a081a28bedc",
     "auctionNo":  "Room1",
@@ -15,7 +15,71 @@ export const auctionCache = {
     "createdAt": "2024-10-06T20:53:55.068Z",
     "updatedAt":  "2024-10-06T20:53:55.068Z"
     
-  };
+  },
+  {
+    
+    "id": "6702f8e30b310a081a28bedc",
+    "auctionNo":  "Room2",
+    "title": "AUCTION: MIDDLE_NETHERLANDS-SHEEP 07-10-2024 02:20",
+    "description": "SHEEP",
+    "startTime":  "2024-10-06T20:50:24.554Z",
+    "endTime": "2024-10-06T21:20:24.554Z",
+    "timer":  "10",
+    "auctionCategory": "SHEEPZ",
+    "region": "MIDDLE_NETHERLANDS",
+    "status": "SCHEDULED",
+    "createdAt": "2024-10-06T20:53:55.068Z",
+    "updatedAt":  "2024-10-06T20:53:55.068Z"
+    
+  },
+  {
+    
+    "id": "6702f8e30b310a081a28bedc",
+    "auctionNo":  "Room3",
+    "title": "AUCTION: MIDDLE_NETHERLANDS-SHEEP 07-10-2024 02:20",
+    "description": "SHEEP",
+    "startTime":  "2024-10-06T20:50:24.554Z",
+    "endTime": "2024-10-06T21:20:24.554Z",
+    "timer":  "10",
+    "auctionCategory": "SHEEPZ",
+    "region": "MIDDLE_NETHERLANDS",
+    "status": "SCHEDULED",
+    "createdAt": "2024-10-06T20:53:55.068Z",
+    "updatedAt":  "2024-10-06T20:53:55.068Z"
+    
+  },
+  {
+    
+    "id": "6702f8e30b310a081a28bedc",
+    "auctionNo":  "Room4",
+    "title": "AUCTION: MIDDLE_NETHERLANDS-SHEEP 07-10-2024 02:20",
+    "description": "SHEEP",
+    "startTime":  "2024-10-06T20:50:24.554Z",
+    "endTime": "2024-10-06T21:20:24.554Z",
+    "timer":  "10",
+    "auctionCategory": "SHEEPZ",
+    "region": "MIDDLE_NETHERLANDS",
+    "status": "SCHEDULED",
+    "createdAt": "2024-10-06T20:53:55.068Z",
+    "updatedAt":  "2024-10-06T20:53:55.068Z"
+    
+  },
+  {
+    
+    "id": "6702f8e30b310a081a28bedc",
+    "auctionNo":  "Room5",
+    "title": "AUCTION: MIDDLE_NETHERLANDS-SHEEP 07-10-2024 02:20",
+    "description": "SHEEP",
+    "startTime":  "2024-10-06T20:50:24.554Z",
+    "endTime": "2024-10-06T21:20:24.554Z",
+    "timer":  "10",
+    "auctionCategory": "SHEEPZ",
+    "region": "MIDDLE_NETHERLANDS",
+    "status": "SCHEDULED",
+    "createdAt": "2024-10-06T20:53:55.068Z",
+    "updatedAt":  "2024-10-06T20:53:55.068Z"
+    
+  }];
 
 
 
@@ -83,7 +147,8 @@ export const currentAuctionMeta = {
   timeStamp:1089483048,
   price:500,
   decrementPrice:8,
-  minimumPrice:420
+  minimumPrice:420,
+  status:'AVAILABLE'
 };
 
 

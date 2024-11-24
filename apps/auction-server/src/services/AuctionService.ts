@@ -9,20 +9,23 @@ const INTERVAL_NAME_ROOM1 = 'room1';
 
 class AuctionService {
   private redisCacheService: RedisCacheService;
-  private auctionId: string;
-  private auctionNo: string;
-  private auctionStartTime: string;
-  private auctionEndTime: string;
-  private auctionTimer: string;
+  // private auctionId: string;
+  // private auctionNo: string;
+  // private auctionStartTime: string;
+  // private auctionEndTime: string;
+  // private auctionTimer: string;
+  private auctionInfo:Record<string, typeof auctionCache[0]>;
 
   constructor() {
     Logger.info('Initializing Auction Server...');
     this.redisCacheService = new RedisCacheService();
-    this.auctionId = '';
-    this.auctionNo = '';
-    this.auctionStartTime = '';
-    this.auctionEndTime = '';
-    this.auctionTimer = '';
+    // this.auctionId = '';
+    // this.auctionNo = '';
+    // this.auctionStartTime = '';
+    // this.auctionEndTime = '';
+    // this.auctionTimer = '';
+
+    this.auctionInfo = {};
 
     this.globalAuctionConfig();
 
@@ -77,13 +80,21 @@ class AuctionService {
 
   public async globalAuctionConfig() {
     try {
-      const auctionData = await this.redisCacheService.get<AuctionCache>('auctionCache');
+      const auctionData = await this.redisCacheService.get<AuctionCache[]>('auctionData');
+      // console.log('xoxo',auctionData);
       if (auctionData) {
-        this.auctionId = auctionData.id;
-        this.auctionNo = auctionData.auctionNo;
-        this.auctionStartTime = auctionData.startTime;
-        this.auctionEndTime = auctionData.endTime;
-        this.auctionTimer = auctionData.timer;
+       
+        this.auctionInfo = auctionData.reduce<Record<string, typeof auctionCache[0]>>(
+          (acc, item) => {
+            acc[item.auctionNo] = item;
+            return acc;
+          },
+          {}
+        );
+
+        // console.log('this auction info',this.auctionInfo);
+
+
         Logger.info('Global auction configuration loaded successfully.');
       } else {
         Logger.warn('No auction configuration found in Redis.');
@@ -95,8 +106,11 @@ class AuctionService {
 
   public async startMainAuction() {
     try {
-      const auctionStartTimeUnix = this.getUnixTimestamp(this.auctionStartTime);
-      const auctionEndTimeUnix = this.getUnixTimestamp(this.auctionEndTime);
+      const roomId ="Room1";
+      console.log('start time',this.auctionInfo);
+      const auctionStartTimeUnix = this.getUnixTimestamp(this.auctionInfo[roomId].startTime);
+      const auctionEndTimeUnix = this.getUnixTimestamp(this.auctionInfo[roomId].startTime);
+      console.log('start time',auctionStartTimeUnix,auctionEndTimeUnix);
       const currentTimeUnix = Math.floor(Date.now() / 1000);
 
       await pub.publish('Room_1|MAIN_AUCTION_STARTED',
@@ -243,15 +257,23 @@ public async prepareNextItemForAuction() {
 }
 
 
+
+
   public async clearIntervalsAndNextProductForAuction(winnerBidderId:string) {
     try {
       clearInterval(intervalCache[INTERVAL_NAME_ROOM1]);
 
+      // let currentAuctionMeta = await this.getCurrentAuctionMeta();
+      //check status 
+
+     
       await pub.publish('Room_1|PRODUCT_SOLD', JSON.stringify({
-        status: 'UNSOLD|SOLD',
+        status: 'SOLD',
         winnerBidderId,
         msg: 'PLEASE WAIT FOR THE NEXT AUCTION TO START',
       }));
+      
+      
 
       await this.prepareNextItemForAuction();
       Logger.info('Cleared intervals and prepared next product for auction.');

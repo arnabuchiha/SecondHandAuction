@@ -67,13 +67,6 @@ class SocketService{
                 console.log(`Socket ${socket.id} PLACING BID room`);
                 await pub.publish('PLACE_BID', JSON.stringify({ winnerId:clientId }));
 
-            })
-        
-            socket.on('event:message', async ({ message }: { message: string }) => {
-                console.log('New Message Rec.', message);
-        
-                // Publish this to Redis channel - MESSAGES
-                await pub.publish('MESSAGES', JSON.stringify({ message }));
             });
         });
 

@@ -5268,3 +5268,100 @@
 2024-11-24T10:56:54.167Z - [WARN] Invalid bid request for listingId: {"winnerId":"CLIENT_ID_HERE"}
 2024-11-24T10:56:54.311Z - [INFO] Auction end triggered successfully.
 2024-11-24T10:56:54.312Z - [INFO] Cleared intervals and prepared next product for auction.
+2024-11-24T11:14:20.191Z - [INFO] Initializing Auction Server...
+2024-11-24T11:14:20.373Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:14:50.649Z - [DEBUG] Received message on channel: PLACE_BID, message: {"winnerId":"CLIENT_ID_HERE"}
+2024-11-24T11:14:50.717Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-24T11:14:50.721Z - [WARN] Invalid bid request for listingId: {"winnerId":"CLIENT_ID_HERE"}
+2024-11-24T11:14:50.901Z - [INFO] Cleared intervals and prepared next product for auction.
+2024-11-24T11:15:06.071Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-24T11:15:18.435Z - [DEBUG] Received message on channel: PLACE_BID, message: {"winnerId":"CLIENT_ID_HERE"}
+2024-11-24T11:15:18.508Z - [WARN] Invalid bid request for listingId: {"winnerId":"CLIENT_ID_HERE"}
+2024-11-24T11:15:18.652Z - [INFO] Auction end triggered successfully.
+2024-11-24T11:15:18.653Z - [INFO] Cleared intervals and prepared next product for auction.
+2024-11-24T11:16:14.312Z - [INFO] Initializing Auction Server...
+2024-11-24T11:16:14.425Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:16:44.681Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-24T11:16:59.993Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-24T11:17:30.357Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-24T11:17:30.463Z - [INFO] Auction end triggered successfully.
+2024-11-24T11:21:43.284Z - [INFO] Initializing Auction Server...
+2024-11-24T11:21:43.397Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:22:13.671Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-24T11:22:28.969Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-24T11:22:59.300Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-24T11:22:59.404Z - [INFO] Auction end triggered successfully.
+2024-11-24T11:25:37.122Z - [INFO] Initializing Auction Server...
+2024-11-24T11:25:37.237Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:26:07.521Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-24T11:26:22.835Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-24T11:26:53.143Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-24T11:26:53.250Z - [INFO] Auction end triggered successfully.
+2024-11-24T11:27:16.990Z - [INFO] Initializing Auction Server...
+2024-11-24T11:27:17.123Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:27:47.441Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-24T11:28:02.757Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-24T11:28:22.765Z - [INFO] Initializing Auction Server...
+2024-11-24T11:28:22.880Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:28:53.138Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-24T11:29:08.462Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-24T11:29:38.783Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-24T11:29:38.887Z - [INFO] Auction end triggered successfully.
+2024-11-24T11:41:52.346Z - [INFO] Initializing Auction Server...
+2024-11-24T11:41:52.349Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:41:52.465Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:41:53.393Z - [INFO] Initializing Auction Server...
+2024-11-24T11:41:53.397Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:41:53.507Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:41:54.407Z - [INFO] Initializing Auction Server...
+2024-11-24T11:41:54.410Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:41:54.543Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:42:13.684Z - [INFO] Initializing Auction Server...
+2024-11-24T11:42:13.687Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:42:13.805Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:42:41.344Z - [INFO] Initializing Auction Server...
+2024-11-24T11:42:41.352Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:42:41.521Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:43:20.494Z - [INFO] Initializing Auction Server...
+2024-11-24T11:43:20.497Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:43:20.619Z - [WARN] No auction configuration found in Redis.
+2024-11-24T11:43:40.250Z - [INFO] Initializing Auction Server...
+2024-11-24T11:43:40.254Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:43:40.371Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:44:54.323Z - [INFO] Initializing Auction Server...
+2024-11-24T11:44:54.326Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:44:54.460Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:45:49.311Z - [INFO] Initializing Auction Server...
+2024-11-24T11:45:49.314Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:45:49.437Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:47:26.530Z - [INFO] Initializing Auction Server...
+2024-11-24T11:47:26.535Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:47:26.662Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:47:57.295Z - [INFO] Initializing Auction Server...
+2024-11-24T11:47:57.300Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:47:57.471Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:48:08.827Z - [INFO] Initializing Auction Server...
+2024-11-24T11:48:08.831Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:48:08.955Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:48:23.306Z - [INFO] Initializing Auction Server...
+2024-11-24T11:48:23.310Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:48:23.424Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:48:48.574Z - [INFO] Initializing Auction Server...
+2024-11-24T11:48:48.577Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:48:48.693Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:48:54.796Z - [INFO] Initializing Auction Server...
+2024-11-24T11:48:54.800Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:48:54.924Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:52:50.021Z - [INFO] Initializing Auction Server...
+2024-11-24T11:52:50.024Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:52:50.130Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:53:02.408Z - [INFO] Initializing Auction Server...
+2024-11-24T11:53:02.411Z - [ERROR] Error starting main auction: TypeError: Cannot read properties of undefined (reading 'startTime')
+2024-11-24T11:53:02.531Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:54:46.768Z - [INFO] Initializing Auction Server...
+2024-11-24T11:54:46.894Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:54:46.895Z - [INFO] Global auction configuration loaded successfully.
+2024-11-24T11:55:17.313Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-24T11:55:32.647Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-24T11:56:03.003Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-24T11:56:03.116Z - [INFO] Auction end triggered successfully.
