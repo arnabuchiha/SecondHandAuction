@@ -1,12 +1,14 @@
 import http from "http";
-import SocketService from "./services/socket";
-import AuctionService from "./services/AuctionService";
+import app from "./app";
 import CronJobEmulator from "./services/CronJobEmulator";
-require('dotenv').config();
+import AuctionService from "./services/AuctionService";
+
+const server = http.createServer(app);
+
 async function init(){
     console.log('start')
     // const socketService = new SocketService();
-    
+
 
     const cronjobEmulator = new CronJobEmulator();
     let status = await cronjobEmulator.setAuctionDataForDay();
@@ -17,18 +19,24 @@ async function init(){
     }
     console.log('updated to redisss',status);
 
-
-
-    const httpServer = http.createServer();
-    const PORT = process.env.PORT? process.env.PORT: 8001;
-
-    // socketService.io.attach(httpServer);
-
-    httpServer.listen(PORT,()=>{
-        console.log('HTTP Server started at PORT',PORT);
+    server.listen(process.env.PORT,()=>{
+        console.log('HTTP Server started at PORT',process.env.PORT);
     });
 
     // socketService.initListeners();
 }
 
-init();
+
+init().then(()=>{
+    console.log(`Server is running on port ${process.env.PORT}`);
+}).catch(err=>{
+    console.log(err);
+});
+
+
+process.on('SIGINT', () => {
+    server.close(() => {
+        console.log('Server shutting down...');
+        process.exit(0);
+    });
+});

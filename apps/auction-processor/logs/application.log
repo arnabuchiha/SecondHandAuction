@@ -5365,3 +5365,684 @@
 2024-11-24T11:55:32.647Z - [INFO] Marked listing at index 1 as UNSOLD.
 2024-11-24T11:56:03.003Z - [INFO] Marked listing at index 2 as UNSOLD.
 2024-11-24T11:56:03.116Z - [INFO] Auction end triggered successfully.
+2024-11-25T07:13:33.687Z - [INFO] Initializing Auction Server...
+2024-11-25T07:13:33.759Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T07:13:33.759Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T07:13:34.147Z - [INFO] Initializing Auction Server...
+2024-11-25T07:13:34.218Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T07:13:34.218Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T07:14:29.015Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T07:14:59.238Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T07:15:14.453Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T07:15:44.668Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T07:15:44.735Z - [INFO] Auction end triggered successfully.
+2024-11-25T08:43:56.416Z - [INFO] Initializing Auction Server...
+2024-11-25T08:43:56.490Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:43:56.491Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:43:57.189Z - [INFO] Initializing Auction Server...
+2024-11-25T08:43:57.196Z - [INFO] Initializing Auction Server...
+2024-11-25T08:43:57.267Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:43:57.268Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:43:57.284Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:43:57.285Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:44:27.554Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T08:44:42.769Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T08:45:01.494Z - [INFO] Initializing Auction Server...
+2024-11-25T08:45:01.565Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:45:01.566Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:45:03.072Z - [INFO] Initializing Auction Server...
+2024-11-25T08:45:03.102Z - [INFO] Initializing Auction Server...
+2024-11-25T08:45:03.141Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:45:03.141Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:45:03.171Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:45:03.172Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:45:27.888Z - [INFO] Initializing Auction Server...
+2024-11-25T08:45:27.958Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:45:27.958Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:46:18.399Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T08:46:48.638Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T08:47:03.866Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T08:47:34.097Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T08:47:34.164Z - [INFO] Auction end triggered successfully.
+2024-11-25T08:49:04.696Z - [INFO] Initializing Auction Server...
+2024-11-25T08:49:04.703Z - [INFO] Initializing Auction Server...
+2024-11-25T08:49:04.765Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:49:04.765Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:49:04.774Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:49:04.774Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:49:05.519Z - [INFO] Initializing Auction Server...
+2024-11-25T08:49:05.537Z - [INFO] Initializing Auction Server...
+2024-11-25T08:49:05.594Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:49:05.594Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:49:05.608Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:49:05.608Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T08:50:00.019Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T08:50:30.254Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T08:50:45.459Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T08:51:15.691Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T08:51:15.758Z - [INFO] Auction end triggered successfully.
+2024-11-25T09:01:03.523Z - [INFO] Initializing Auction Server...
+2024-11-25T09:01:03.523Z - [INFO] Initializing Auction Server...
+2024-11-25T09:01:03.546Z - [INFO] Initializing Auction Server...
+2024-11-25T09:01:03.580Z - [INFO] Initializing Auction Server...
+2024-11-25T09:01:03.595Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T09:01:03.596Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T09:01:03.596Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T09:01:03.595Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T09:01:03.617Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T09:01:03.618Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T09:01:03.650Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T09:01:03.651Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T09:01:33.881Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T09:01:49.090Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T09:02:19.302Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T09:02:19.368Z - [INFO] Auction end triggered successfully.
+2024-11-25T11:10:36.438Z - [INFO] Initializing Auction Server...
+2024-11-25T11:10:36.458Z - [INFO] Initializing Auction Server...
+2024-11-25T11:10:36.510Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T11:10:36.511Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T11:10:36.525Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T11:10:36.525Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T11:10:42.271Z - [INFO] Initializing Auction Server...
+2024-11-25T11:10:42.280Z - [INFO] Initializing Auction Server...
+2024-11-25T11:10:42.333Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T11:10:42.335Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T11:10:42.343Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T11:10:42.343Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T11:11:36.791Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T11:12:06.996Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T11:12:22.184Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T11:12:52.392Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T11:12:52.452Z - [INFO] Auction end triggered successfully.
+2024-11-25T12:11:31.007Z - [INFO] Initializing Auction Server...
+2024-11-25T12:11:31.036Z - [INFO] Initializing Auction Server...
+2024-11-25T12:11:31.071Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:31.072Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:31.099Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:31.100Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:31.855Z - [INFO] Initializing Auction Server...
+2024-11-25T12:11:31.862Z - [INFO] Initializing Auction Server...
+2024-11-25T12:11:31.917Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:31.917Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:31.924Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:31.925Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:33.270Z - [INFO] Initializing Auction Server...
+2024-11-25T12:11:33.290Z - [INFO] Initializing Auction Server...
+2024-11-25T12:11:33.332Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:33.332Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:33.353Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:33.353Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:34.306Z - [INFO] Initializing Auction Server...
+2024-11-25T12:11:34.344Z - [INFO] Initializing Auction Server...
+2024-11-25T12:11:34.370Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:34.370Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:34.406Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:11:34.408Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:12:27.160Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T12:12:57.364Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T12:13:12.548Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T12:13:42.756Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T12:13:42.817Z - [INFO] Auction end triggered successfully.
+2024-11-25T12:14:07.403Z - [INFO] Initializing Auction Server...
+2024-11-25T12:14:07.428Z - [INFO] Initializing Auction Server...
+2024-11-25T12:14:07.469Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:14:07.469Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:14:07.493Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:14:07.493Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:14:08.679Z - [INFO] Initializing Auction Server...
+2024-11-25T12:14:08.700Z - [INFO] Initializing Auction Server...
+2024-11-25T12:14:08.743Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:14:08.744Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:14:08.762Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:14:08.762Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:15:02.716Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T12:15:32.946Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T12:15:48.131Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T12:16:18.342Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T12:16:18.403Z - [INFO] Auction end triggered successfully.
+2024-11-25T12:31:23.243Z - [INFO] Initializing Auction Server...
+2024-11-25T12:31:23.259Z - [INFO] Initializing Auction Server...
+2024-11-25T12:31:23.619Z - [INFO] Initializing Auction Server...
+2024-11-25T12:31:23.675Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:31:23.705Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:31:24.602Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:31:24.602Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:31:24.720Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:31:24.720Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:31:25.159Z - [INFO] Initializing Auction Server...
+2024-11-25T12:31:26.378Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:31:26.379Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:32:19.002Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T12:32:49.269Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T12:33:04.996Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T12:33:35.226Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T12:33:35.287Z - [INFO] Auction end triggered successfully.
+2024-11-25T12:33:49.708Z - [INFO] Initializing Auction Server...
+2024-11-25T12:33:49.708Z - [INFO] Initializing Auction Server...
+2024-11-25T12:33:49.748Z - [INFO] Initializing Auction Server...
+2024-11-25T12:33:49.770Z - [INFO] Initializing Auction Server...
+2024-11-25T12:33:49.770Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:49.771Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:49.772Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:49.771Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:49.816Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:49.816Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:49.835Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:49.835Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:51.273Z - [INFO] Initializing Auction Server...
+2024-11-25T12:33:51.273Z - [INFO] Initializing Auction Server...
+2024-11-25T12:33:51.273Z - [INFO] Initializing Auction Server...
+2024-11-25T12:33:51.304Z - [INFO] Initializing Auction Server...
+2024-11-25T12:33:51.335Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:51.336Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:51.335Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:51.335Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:51.335Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:51.335Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:51.366Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:33:51.366Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:34:21.862Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T12:34:37.097Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T12:35:07.348Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T12:35:07.433Z - [INFO] Auction end triggered successfully.
+2024-11-25T12:44:29.999Z - [INFO] Initializing Auction Server...
+2024-11-25T12:44:30.208Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:44:30.208Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:44:30.283Z - [INFO] Initializing Auction Server...
+2024-11-25T12:44:30.299Z - [INFO] Initializing Auction Server...
+2024-11-25T12:44:31.249Z - [INFO] Initializing Auction Server...
+2024-11-25T12:44:31.336Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:44:31.337Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:44:31.725Z - [INFO] Initializing Auction Server...
+2024-11-25T12:44:31.753Z - [INFO] Initializing Auction Server...
+2024-11-25T12:44:31.815Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:44:31.815Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:44:32.838Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:44:32.838Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:44:34.804Z - [INFO] Initializing Auction Server...
+2024-11-25T12:44:34.874Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:44:34.874Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:45:26.624Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T12:45:57.159Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T12:46:12.637Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T12:46:42.830Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T12:46:42.891Z - [INFO] Auction end triggered successfully.
+2024-11-25T12:55:27.304Z - [INFO] Initializing Auction Server...
+2024-11-25T12:55:27.394Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:55:27.394Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:55:27.404Z - [INFO] Initializing Auction Server...
+2024-11-25T12:55:27.495Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:55:27.495Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:55:27.729Z - [INFO] Initializing Auction Server...
+2024-11-25T12:55:27.823Z - [INFO] Initializing Auction Server...
+2024-11-25T12:55:27.918Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:55:27.919Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:55:28.404Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:55:28.404Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T12:56:22.696Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T12:56:53.420Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T12:57:08.891Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T12:57:39.108Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T12:57:39.169Z - [INFO] Auction end triggered successfully.
+2024-11-25T13:24:36.866Z - [INFO] Initializing Auction Server...
+2024-11-25T13:24:36.954Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T13:24:36.954Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T13:24:37.535Z - [INFO] Initializing Auction Server...
+2024-11-25T13:24:37.621Z - [INFO] Initializing Auction Server...
+2024-11-25T13:24:37.827Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T13:24:37.937Z - [INFO] Initializing Auction Server...
+2024-11-25T13:24:38.087Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T13:24:38.095Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T13:24:38.095Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T13:24:38.485Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T13:24:38.514Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T13:24:38.584Z - [INFO] Initializing Auction Server...
+2024-11-25T13:24:38.674Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T13:24:38.674Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T13:25:33.371Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T13:26:03.610Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T13:26:18.835Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T13:26:49.344Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T13:26:49.405Z - [INFO] Auction end triggered successfully.
+2024-11-25T14:38:31.533Z - [INFO] Initializing Auction Server...
+2024-11-25T14:38:31.547Z - [INFO] Initializing Auction Server...
+2024-11-25T14:38:31.597Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:38:31.597Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:38:31.611Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:38:31.611Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:38:31.750Z - [INFO] Initializing Auction Server...
+2024-11-25T14:38:31.815Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:38:31.815Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:38:31.948Z - [INFO] Initializing Auction Server...
+2024-11-25T14:38:32.010Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:38:32.010Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:39:26.823Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-25T14:39:57.045Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T14:40:12.234Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T14:40:42.437Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T14:40:42.531Z - [INFO] Auction end triggered successfully.
+2024-11-25T14:53:53.324Z - [INFO] Initializing Auction Server...
+2024-11-25T14:53:53.324Z - [INFO] Initializing Auction Server...
+2024-11-25T14:53:53.388Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:53:53.389Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:53:53.389Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:53:53.389Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:53:53.467Z - [INFO] Initializing Auction Server...
+2024-11-25T14:53:53.467Z - [INFO] Initializing Auction Server...
+2024-11-25T14:53:53.531Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:53:53.531Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:53:53.531Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:53:53.531Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T14:54:23.618Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T14:54:38.812Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T14:55:09.063Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T14:55:09.124Z - [INFO] Auction end triggered successfully.
+2024-11-25T16:00:02.084Z - [INFO] Initializing Auction Server...
+2024-11-25T16:00:02.084Z - [INFO] Initializing Auction Server...
+2024-11-25T16:00:02.104Z - [INFO] Initializing Auction Server...
+2024-11-25T16:00:02.147Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:02.148Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:02.149Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:02.149Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:02.167Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:02.167Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:02.247Z - [INFO] Initializing Auction Server...
+2024-11-25T16:00:02.310Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:02.310Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:03.109Z - [INFO] Initializing Auction Server...
+2024-11-25T16:00:03.109Z - [INFO] Initializing Auction Server...
+2024-11-25T16:00:03.120Z - [INFO] Initializing Auction Server...
+2024-11-25T16:00:03.172Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:03.172Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:03.172Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:03.172Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:03.184Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:03.184Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:03.216Z - [INFO] Initializing Auction Server...
+2024-11-25T16:00:03.277Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:03.277Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T16:00:33.444Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T16:00:48.636Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T16:01:18.852Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T16:01:18.913Z - [INFO] Auction end triggered successfully.
+2024-11-25T17:19:33.639Z - [INFO] Initializing Auction Server...
+2024-11-25T17:19:33.679Z - [INFO] Initializing Auction Server...
+2024-11-25T17:19:33.686Z - [INFO] Initializing Auction Server...
+2024-11-25T17:19:33.688Z - [INFO] Initializing Auction Server...
+2024-11-25T17:19:33.701Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:33.701Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:33.741Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:33.741Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:33.749Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:33.749Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:33.750Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:33.750Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:34.599Z - [INFO] Initializing Auction Server...
+2024-11-25T17:19:34.619Z - [INFO] Initializing Auction Server...
+2024-11-25T17:19:34.619Z - [INFO] Initializing Auction Server...
+2024-11-25T17:19:34.650Z - [INFO] Initializing Auction Server...
+2024-11-25T17:19:34.661Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:34.663Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:34.682Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:34.683Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:34.683Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:34.683Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:34.713Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:19:34.713Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:20:04.917Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T17:20:18.983Z - [INFO] Initializing Auction Server...
+2024-11-25T17:20:19.039Z - [INFO] Initializing Auction Server...
+2024-11-25T17:20:19.051Z - [INFO] Initializing Auction Server...
+2024-11-25T17:20:19.050Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:20:19.052Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:20:19.098Z - [INFO] Initializing Auction Server...
+2024-11-25T17:20:19.104Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:20:19.105Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:20:19.114Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:20:19.115Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:20:19.161Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:20:19.161Z - [INFO] Global auction configuration loaded successfully.
+2024-11-25T17:20:49.292Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-25T17:21:04.487Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-25T17:21:34.689Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-25T17:21:34.751Z - [INFO] Auction end triggered successfully.
+2024-11-26T04:54:44.464Z - [INFO] Initializing Auction Server...
+2024-11-26T04:54:44.527Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T04:54:44.528Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T04:55:59.100Z - [INFO] Initializing Auction Server...
+2024-11-26T04:55:59.165Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T04:55:59.165Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T04:56:58.200Z - [INFO] Initializing Auction Server...
+2024-11-26T04:56:58.264Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T04:56:58.264Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T04:58:42.374Z - [INFO] Initializing Auction Server...
+2024-11-26T04:58:42.437Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T04:58:42.437Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:02:09.596Z - [INFO] Initializing Auction Server...
+2024-11-26T05:02:09.660Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:02:09.660Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:29:43.633Z - [INFO] Initializing Auction Server...
+2024-11-26T05:29:43.696Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:29:43.696Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:55:10.809Z - [INFO] Initializing Auction Server...
+2024-11-26T05:55:10.873Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:55:10.874Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:57:44.352Z - [INFO] Initializing Auction Server...
+2024-11-26T05:57:44.416Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:57:44.417Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:58:49.971Z - [INFO] Initializing Auction Server...
+2024-11-26T05:58:50.035Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:58:50.035Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T05:59:20.264Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T05:59:35.451Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:00:05.676Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:00:05.737Z - [INFO] Auction end triggered successfully.
+2024-11-26T06:02:11.993Z - [INFO] Initializing Auction Server...
+2024-11-26T06:02:11.993Z - [INFO] Initializing Auction Server...
+2024-11-26T06:02:11.994Z - [INFO] Initializing Auction Server...
+2024-11-26T06:02:11.994Z - [INFO] Initializing Auction Server...
+2024-11-26T06:02:12.057Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:02:12.058Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:02:12.057Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:02:12.057Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:02:12.057Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:02:12.057Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:02:12.058Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:02:12.058Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:02:42.272Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:02:57.472Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:03:00.040Z - [INFO] Initializing Auction Server...
+2024-11-26T06:03:00.040Z - [INFO] Initializing Auction Server...
+2024-11-26T06:03:00.040Z - [INFO] Initializing Auction Server...
+2024-11-26T06:03:00.043Z - [INFO] Initializing Auction Server...
+2024-11-26T06:03:00.103Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:03:00.103Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:03:00.103Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:03:00.104Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:03:00.103Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:03:00.104Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:03:00.105Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:03:00.106Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:03:30.333Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:03:45.523Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:04:15.808Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:04:15.868Z - [INFO] Auction end triggered successfully.
+2024-11-26T06:17:13.509Z - [INFO] Initializing Auction Server...
+2024-11-26T06:17:13.509Z - [INFO] Initializing Auction Server...
+2024-11-26T06:17:13.510Z - [INFO] Initializing Auction Server...
+2024-11-26T06:17:13.512Z - [INFO] Initializing Auction Server...
+2024-11-26T06:17:13.572Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:17:13.572Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:17:13.573Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:17:13.573Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:17:13.573Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:17:13.573Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:17:13.577Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:17:13.577Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:17:43.806Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:17:58.994Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:18:15.824Z - [INFO] Initializing Auction Server...
+2024-11-26T06:18:15.888Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:18:15.888Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:18:46.113Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:19:01.286Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:19:31.480Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:19:31.540Z - [INFO] Auction end triggered successfully.
+2024-11-26T06:21:51.526Z - [INFO] Initializing Auction Server...
+2024-11-26T06:21:51.531Z - [INFO] Initializing Auction Server...
+2024-11-26T06:21:51.533Z - [INFO] Initializing Auction Server...
+2024-11-26T06:21:51.534Z - [INFO] Initializing Auction Server...
+2024-11-26T06:21:51.555Z - [INFO] Initializing Auction Server...
+2024-11-26T06:21:51.588Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:21:51.588Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:21:51.595Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:21:51.595Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:21:51.597Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:21:51.597Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:21:51.596Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:21:51.596Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:21:51.620Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:21:51.620Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:22:21.803Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:22:37.000Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:23:07.201Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:23:07.262Z - [INFO] Auction end triggered successfully.
+2024-11-26T06:24:59.111Z - [INFO] Initializing Auction Server...
+2024-11-26T06:24:59.176Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:24:59.177Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.237Z - [INFO] Initializing Auction Server...
+2024-11-26T06:26:06.237Z - [INFO] Initializing Auction Server...
+2024-11-26T06:26:06.237Z - [INFO] Initializing Auction Server...
+2024-11-26T06:26:06.237Z - [INFO] Initializing Auction Server...
+2024-11-26T06:26:06.238Z - [INFO] Initializing Auction Server...
+2024-11-26T06:26:06.244Z - [INFO] Initializing Auction Server...
+2024-11-26T06:26:06.301Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.302Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.302Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.302Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.301Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.302Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.301Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.301Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.301Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.301Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.308Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:06.308Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:26:36.850Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:26:52.338Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:27:21.929Z - [INFO] Initializing Auction Server...
+2024-11-26T06:27:21.931Z - [INFO] Initializing Auction Server...
+2024-11-26T06:27:21.930Z - [INFO] Initializing Auction Server...
+2024-11-26T06:27:21.930Z - [INFO] Initializing Auction Server...
+2024-11-26T06:27:21.932Z - [INFO] Initializing Auction Server...
+2024-11-26T06:27:21.936Z - [INFO] Initializing Auction Server...
+2024-11-26T06:27:21.992Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.992Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.994Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.994Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.993Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.993Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.995Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.996Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.993Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.995Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.998Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:21.999Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:27:52.228Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:28:07.409Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:28:37.613Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:28:37.674Z - [INFO] Auction end triggered successfully.
+2024-11-26T06:30:26.001Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:26.004Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:26.005Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:26.004Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:26.005Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:26.006Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:26.064Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.065Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.068Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.067Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.071Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.071Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.071Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.071Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.070Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.070Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.070Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:26.070Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.021Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:49.022Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:49.022Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:49.023Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:49.022Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:49.045Z - [INFO] Initializing Auction Server...
+2024-11-26T06:30:49.087Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.088Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.088Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.087Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.087Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.087Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.088Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.087Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.088Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.367Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.387Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:30:49.387Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:31:20.435Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:32:23.170Z - [INFO] Initializing Auction Server...
+2024-11-26T06:32:23.171Z - [INFO] Initializing Auction Server...
+2024-11-26T06:32:23.177Z - [INFO] Initializing Auction Server...
+2024-11-26T06:32:23.170Z - [INFO] Initializing Auction Server...
+2024-11-26T06:32:23.170Z - [INFO] Initializing Auction Server...
+2024-11-26T06:32:23.178Z - [INFO] Initializing Auction Server...
+2024-11-26T06:32:23.234Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.234Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.234Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.234Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.239Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.240Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.234Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.234Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.233Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.234Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.241Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:23.242Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:36.934Z - [INFO] Initializing Auction Server...
+2024-11-26T06:32:36.999Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:32:36.999Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:33:17.164Z - [INFO] Initializing Auction Server...
+2024-11-26T06:33:17.228Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:33:17.228Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:33:47.471Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:34:03.418Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:34:33.858Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:34:33.918Z - [INFO] Auction end triggered successfully.
+2024-11-26T06:44:55.523Z - [INFO] Initializing Auction Server...
+2024-11-26T06:44:55.524Z - [INFO] Initializing Auction Server...
+2024-11-26T06:44:55.529Z - [INFO] Initializing Auction Server...
+2024-11-26T06:44:55.563Z - [INFO] Initializing Auction Server...
+2024-11-26T06:44:55.573Z - [INFO] Initializing Auction Server...
+2024-11-26T06:44:55.573Z - [INFO] Initializing Auction Server...
+2024-11-26T06:44:55.574Z - [INFO] Initializing Auction Server...
+2024-11-26T06:44:55.587Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.587Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.594Z - [INFO] Initializing Auction Server...
+2024-11-26T06:44:55.594Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.595Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.594Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.594Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.628Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.629Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.638Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.639Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.638Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.639Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.640Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.639Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.683Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:44:55.685Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:45:25.848Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:45:30.449Z - [INFO] Initializing Auction Server...
+2024-11-26T06:45:30.514Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:45:30.514Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:46:21.051Z - [ERROR] Error marking listing as UNSOLD: TypeError: Cannot set properties of undefined (setting 'status')
+2024-11-26T06:46:51.735Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:47:07.163Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:47:37.380Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:47:37.441Z - [INFO] Auction end triggered successfully.
+2024-11-26T06:49:03.123Z - [INFO] Initializing Auction Server...
+2024-11-26T06:49:03.186Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:49:03.186Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:49:33.418Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:49:48.604Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:50:18.815Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:50:18.877Z - [INFO] Auction end triggered successfully.
+2024-11-26T06:50:43.599Z - [INFO] Initializing Auction Server...
+2024-11-26T06:50:43.664Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:50:43.664Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:51:13.915Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:51:29.107Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:51:59.330Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:51:59.395Z - [INFO] Auction end triggered successfully.
+2024-11-26T06:54:01.343Z - [INFO] Initializing Auction Server...
+2024-11-26T06:54:01.407Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:54:01.408Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:54:02.277Z - [INFO] Initializing Auction Server...
+2024-11-26T06:54:02.340Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:54:02.340Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:54:03.114Z - [INFO] Initializing Auction Server...
+2024-11-26T06:54:03.179Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:54:03.180Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:54:33.416Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:54:48.594Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:55:18.793Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:55:18.854Z - [INFO] Auction end triggered successfully.
+2024-11-26T06:55:19.556Z - [INFO] Initializing Auction Server...
+2024-11-26T06:55:19.619Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:55:19.619Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T06:55:49.830Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T06:56:05.019Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T06:56:35.225Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T06:56:35.286Z - [INFO] Auction end triggered successfully.
+2024-11-26T07:30:36.553Z - [INFO] Initializing Auction Server...
+2024-11-26T07:30:36.617Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:30:36.617Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:31:06.875Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T07:31:22.068Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T07:31:52.265Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T07:31:52.328Z - [INFO] Auction end triggered successfully.
+2024-11-26T07:32:18.039Z - [INFO] Initializing Auction Server...
+2024-11-26T07:32:18.103Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:32:18.105Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:32:48.605Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T07:33:04.101Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T07:33:09.674Z - [INFO] Initializing Auction Server...
+2024-11-26T07:33:09.739Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:33:09.739Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:33:39.964Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T07:33:55.150Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T07:34:04.309Z - [INFO] Initializing Auction Server...
+2024-11-26T07:34:04.379Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:34:04.380Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:34:15.366Z - [INFO] Initializing Auction Server...
+2024-11-26T07:34:15.428Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:34:15.429Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:34:39.295Z - [INFO] Initializing Auction Server...
+2024-11-26T07:34:39.357Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:34:39.357Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:34:50.775Z - [INFO] Initializing Auction Server...
+2024-11-26T07:34:50.839Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:34:50.839Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:35:21.069Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T07:35:36.262Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T07:35:56.286Z - [INFO] Initializing Auction Server...
+2024-11-26T07:35:56.348Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:35:56.349Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:36:26.577Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T07:36:30.618Z - [INFO] Initializing Auction Server...
+2024-11-26T07:36:30.682Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:36:30.682Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:37:00.920Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T07:37:15.823Z - [INFO] Initializing Auction Server...
+2024-11-26T07:37:15.887Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:37:15.887Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:37:46.124Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T07:38:01.318Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T07:38:12.770Z - [INFO] Initializing Auction Server...
+2024-11-26T07:38:12.834Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:38:12.834Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:38:43.094Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T07:38:45.698Z - [INFO] Initializing Auction Server...
+2024-11-26T07:38:45.760Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:38:45.760Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:39:15.989Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T07:39:31.185Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T07:40:01.393Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T07:40:01.456Z - [INFO] Auction end triggered successfully.
+2024-11-26T07:40:23.760Z - [INFO] Initializing Auction Server...
+2024-11-26T07:40:23.824Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:40:23.824Z - [INFO] Global auction configuration loaded successfully.
+2024-11-26T07:40:54.059Z - [INFO] Marked listing at index 0 as UNSOLD.
+2024-11-26T07:41:09.251Z - [INFO] Marked listing at index 1 as UNSOLD.
+2024-11-26T07:41:39.469Z - [INFO] Marked listing at index 2 as UNSOLD.
+2024-11-26T07:41:39.529Z - [INFO] Auction end triggered successfully.

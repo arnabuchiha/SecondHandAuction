@@ -1,11 +1,7 @@
 import {Server} from 'socket.io';
-import Redis from 'ioredis';
+import {redisPub, redisSub} from "../config/redis";
 
 require('dotenv').config();
-const redisURI = `redis://${process.env.REDIS_USERNAME}:${process.env.REDIS_PASSWORD}@${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
-
-const sub = new Redis(redisURI);
-const pub = new Redis(redisURI);
 
 
 
@@ -21,7 +17,7 @@ class SocketService{
             origin: '*'
         }});
 
-        sub.subscribe("MESSAGES");
+        redisSub.subscribe("MESSAGES");
 
     }
 
@@ -36,11 +32,11 @@ class SocketService{
 
                 //Publish this to redis 
                 //channel- MESSAGES
-                await pub.publish('MESSAGES',JSON.stringify({message}))
+                await redisPub.publish('MESSAGES',JSON.stringify({message}))
 
             });
 
-            sub.on('message',(channel, message)=> {
+            redisSub.on('message',(channel, message)=> {
                 console.log('SUB RUNNING',channel,message);
                 if(channel === 'MESSAGES'){
                     io.emit('message',{message});

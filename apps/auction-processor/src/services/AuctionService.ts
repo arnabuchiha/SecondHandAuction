@@ -45,7 +45,7 @@ class AuctionService {
     });
   }
 
-  public async updateWinnerDetails(listingId: string, winnerBidderId: string) {
+  private async updateWinnerDetails(listingId: string, winnerBidderId: string) {
     try {
       const auctionListings = await this.getAuctionListings();
       const currentAuctionMeta = await this.getCurrentAuctionMeta();
@@ -74,7 +74,7 @@ class AuctionService {
     }
   }
 
-  public getUnixTimestamp(isoDateString: string): number {
+  private getUnixTimestamp(isoDateString: string): number {
     return Math.floor(new Date(isoDateString).getTime() / 1000);
   }
 
@@ -175,7 +175,7 @@ class AuctionService {
   }
 
 
-public async prepareNextItemForAuction() {
+private async prepareNextItemForAuction() {
   try {
     await pub.publish(
       'Room_1|PREPARING_NEXT_ITEM',
@@ -259,7 +259,7 @@ public async prepareNextItemForAuction() {
 
 
 
-  public async clearIntervalsAndNextProductForAuction(winnerBidderId:string) {
+  private async clearIntervalsAndNextProductForAuction(winnerBidderId:string) {
     try {
       clearInterval(intervalCache[INTERVAL_NAME_ROOM1]);
 

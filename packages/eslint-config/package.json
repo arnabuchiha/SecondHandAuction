@@ -8,12 +8,19 @@
     "react-internal.js"
   ],
   "devDependencies": {
-    "@vercel/style-guide": "^5.2.0",
-    "eslint-config-turbo": "^2.0.0",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-only-warn": "^1.1.0",
-    "@typescript-eslint/parser": "^7.1.0",
     "@typescript-eslint/eslint-plugin": "^7.1.0",
+    "@typescript-eslint/parser": "^7.1.0",
+    "@vercel/style-guide": "^5.2.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-config-turbo": "^2.0.0",
+    "eslint-plugin-only-warn": "^1.1.0",
+    "prisma": "^5.22.0",
     "typescript": "5.5.4"
+  },
+  "dependencies": {
+    "@clerk/clerk-sdk-node": "^5.0.69",
+    "@dotenvx/dotenvx": "^1.25.1",
+    "@prisma/client": "^5.22.0",
+    "dotenv": "^16.4.5"
   }
 }
