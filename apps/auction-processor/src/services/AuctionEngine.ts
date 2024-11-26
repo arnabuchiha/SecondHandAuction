@@ -2,12 +2,12 @@ import Redis from 'ioredis';
 import { auctionCache, auctionListings, currentAuctionMeta, pub, sub } from '../cache';
 import { AuctionCache, Listing } from '../interfaces/interfaceTypes';
 import { RedisCacheService } from './RedisCacheService';
-import Logger from './Logger'; // Centralized Logger
+import {logger} from "./Logger";
 
 const intervalCache: Record<string, NodeJS.Timeout> = {};
 const INTERVAL_NAME_ROOM1 = 'room1';
 
-class AuctionService {
+class AuctionEngine {
   private redisCacheService: RedisCacheService;
   // private auctionId: string;
   // private auctionNo: string;
@@ -17,7 +17,7 @@ class AuctionService {
   private auctionInfo:Record<string, typeof auctionCache[0]>;
 
   constructor() {
-    Logger.info('Initializing Auction Server...');
+    logger.info('Initializing Auction Server...');
     this.redisCacheService = new RedisCacheService();
     // this.auctionId = '';
     // this.auctionNo = '';
@@ -33,14 +33,14 @@ class AuctionService {
     sub.subscribe('REQUEST_INFO');
 
     sub.on('message', async (channel, message) => {
-      Logger.debug(`Received message on channel: ${channel}, message: ${message}`);
+      logger.debug(`Received message on channel: ${channel}, message: ${message}`);
       try {
         if (channel === 'PLACE_BID') {
           await this.updateWinnerDetails(message, message);
           await this.clearIntervalsAndNextProductForAuction('WinnerIdFormatHere');
         }
       } catch (error) {
-        Logger.error(`Error handling message on channel ${channel}: ${error}`);
+        logger.error(`Error handling message on channel ${channel}: ${error}`);
       }
     });
   }
@@ -54,7 +54,7 @@ class AuctionService {
         const index = auctionListings.findIndex((item) => item.listingId === listingId);
 
         if (index !== currentAuctionMeta.activeIndex || auctionListings[index].status !== 'AVAILABLE') {
-          Logger.warn(`Invalid bid request for listingId: ${listingId}`);
+          logger.warn(`Invalid bid request for listingId: ${listingId}`);
           return;
         }
 
@@ -67,10 +67,10 @@ class AuctionService {
         auctionListings[index] = { ...auctionListings[index], ...updatedData };
         await this.redisCacheService.set('auctionListings', auctionListings);
 
-        Logger.info(`Updated winner details for listingId: ${listingId}`);
+        logger.info(`Updated winner details for listingId: ${listingId}`);
       }
     } catch (error) {
-      Logger.error(`Error updating winner details for listingId ${listingId}: ${error}`);
+      logger.error(`Error updating winner details for listingId ${listingId}: ${error}`);
     }
   }
 
@@ -95,12 +95,12 @@ class AuctionService {
         // console.log('this auction info',this.auctionInfo);
 
 
-        Logger.info('Global auction configuration loaded successfully.');
+        logger.info('Global auction configuration loaded successfully.');
       } else {
-        Logger.warn('No auction configuration found in Redis.');
+        logger.warn('No auction configuration found in Redis.');
       }
     } catch (error) {
-      Logger.error(`Error loading global auction configuration: ${error}`);
+      logger.error(`Error loading global auction configuration: ${error}`);
     }
   }
 
@@ -125,16 +125,16 @@ class AuctionService {
     //     await this.triggerAuctionEnd();
     //   }, auctionEndTimeUnix - currentTimeUnix);
     } catch (error) {
-      Logger.error(`Error starting main auction: ${error}`);
+      logger.error(`Error starting main auction: ${error}`);
     }
   }
 
   public async triggerAuctionEnd() {
     try {
       await pub.publish('Room_1|AUCTION_ENDED', JSON.stringify({ msg: 'Auction Ended For the day!!' }));
-      Logger.info('Auction end triggered successfully.');
+      logger.info('Auction end triggered successfully.');
     } catch (error) {
-      Logger.error(`Error triggering auction end: ${error}`);
+      logger.error(`Error triggering auction end: ${error}`);
     }
   }
 
@@ -142,7 +142,7 @@ class AuctionService {
     try {
       return await this.redisCacheService.get<T>(key);
     } catch (error) {
-      Logger.error(`Error fetching key "${key}" from cache: ${error}`);
+      logger.error(`Error fetching key "${key}" from cache: ${error}`);
       return null;
     }
   }
@@ -167,10 +167,10 @@ class AuctionService {
             msg: 'Item was unsold',
           }));
 
-        Logger.info(`Marked listing at index ${listingIndex} as UNSOLD.`);
+        logger.info(`Marked listing at index ${listingIndex} as UNSOLD.`);
       }
     } catch (error) {
-      Logger.error(`Error marking listing as UNSOLD: ${error}`);
+      logger.error(`Error marking listing as UNSOLD: ${error}`);
     }
   }
 
@@ -242,7 +242,7 @@ private async prepareNextItemForAuction() {
           })
         );
       } catch (error) {
-        Logger.error(`Error in room update interval: ${error}`);
+        logger.error(`Error in room update interval: ${error}`);
         clearInterval(roomUpdate);
       }
     //   Number(this.auctionTimer)
@@ -252,7 +252,7 @@ private async prepareNextItemForAuction() {
     intervalCache[INTERVAL_NAME_ROOM1] = roomUpdate;
 
   } catch (error) {
-    Logger.error(`Error preparing next item for auction: ${error}`);
+    logger.error(`Error preparing next item for auction: ${error}`);
   }
 }
 
@@ -276,11 +276,11 @@ private async prepareNextItemForAuction() {
       
 
       await this.prepareNextItemForAuction();
-      Logger.info('Cleared intervals and prepared next product for auction.');
+      logger.info('Cleared intervals and prepared next product for auction.');
     } catch (error) {
-      Logger.error(`Error clearing intervals: ${error}`);
+      logger.error(`Error clearing intervals: ${error}`);
     }
   }
 }
 
-export default AuctionService;
+export default AuctionEngine;

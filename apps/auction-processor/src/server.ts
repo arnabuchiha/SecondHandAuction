@@ -1,7 +1,8 @@
 import http from "http";
 import app from "./app";
 import CronJobEmulator from "./services/CronJobEmulator";
-import AuctionService from "./services/AuctionService";
+import AuctionEngine from "./services/AuctionEngine";
+import {logger} from "./services/Logger";
 
 const server = http.createServer(app);
 
@@ -13,14 +14,14 @@ async function init(){
     const cronjobEmulator = new CronJobEmulator();
     let status = await cronjobEmulator.setAuctionDataForDay();
     if(status){
-        const auctionService = new AuctionService();
+        const auctionService = new AuctionEngine();
         await auctionService.globalAuctionConfig();
         await auctionService.startMainAuction();
     }
-    console.log('updated to redisss',status);
+    logger.info('updated to redisss',status);
 
     server.listen(process.env.PORT,()=>{
-        console.log('HTTP Server started at PORT',process.env.PORT);
+        logger.info('HTTP Server started at PORT',process.env.PORT);
     });
 
     // socketService.initListeners();
@@ -28,15 +29,15 @@ async function init(){
 
 
 init().then(()=>{
-    console.log(`Server is running on port ${process.env.PORT}`);
+    logger.info(`Server is running on port ${process.env.PORT}`);
 }).catch(err=>{
-    console.log(err);
+    logger.error(err);
 });
 
 
 process.on('SIGINT', () => {
     server.close(() => {
-        console.log('Server shutting down...');
+        logger.info('Server shutting down...');
         process.exit(0);
     });
 });

@@ -16,6 +16,7 @@
     "@repo/ui": "*",
     "dotenv": "^16.4.5",
     "next": "15.0.3",
+    "pino": "^9.5.0",
     "react": "19.0.0-rc-66855b96-20241106",
     "react-dom": "19.0.0-rc-66855b96-20241106"
   },
@@ -27,6 +28,7 @@
     "@types/react-dom": "18.3.0",
     "eslint": "^8",
     "eslint-config-next": "15.0.3",
+    "pino-pretty": "^13.0.0",
     "prisma": "^5.22.0",
     "typescript": "5.5.4"
   }
