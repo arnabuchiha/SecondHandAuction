@@ -178,8 +178,7 @@ model Product {
   updatedAt       DateTime             @updatedAt
   ratings         ProductRating[]
   auctionItem     AuctionItem?
-  orderId         String?              @db.ObjectId
-  order           Order?               @relation(fields: [orderId], references: [id])
+  order           Order[]
 }
 
 model ProductRating {
@@ -295,7 +294,8 @@ model Order {
   id              String         @id @default(auto()) @map("_id") @db.ObjectId
   buyerUserId     String         @db.ObjectId
   buyer           Buyer          @relation(fields: [buyerUserId], references: [userId])
-  products        Product[]
+  productID       String         @db.ObjectId
+  product         Product        @relation(fields: [productID], references: [id])
   status          OrderStatus    @default(ORDER_PLACED)
   totalAmount     Float
   deliveryDate    DateTime
