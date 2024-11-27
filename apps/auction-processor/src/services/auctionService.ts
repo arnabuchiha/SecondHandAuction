@@ -18,6 +18,11 @@ export const updateAuction = async (auctionId: string, dateTime: Date) => {
 }
 
 
+export const updatePrice = (price: number, dateTime: Date) => {
+
+}
+
+
 export const updateAuctionItemsInCache = async (auctionId: string) => {
     const sortedAuctions: any[] = [];
 

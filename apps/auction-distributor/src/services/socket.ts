@@ -1,4 +1,4 @@
-import {Server} from 'socket.io';
+import {Server, Socket} from 'socket.io';
 import {redisPub, redisSub} from "../config/redis";
 require('dotenv').config();
 
@@ -77,9 +77,10 @@ class SocketService {
      * @param socket - The client's socket instance
      * @param roomID - The room ID the client wants to join
      */
-    private handleJoinRoom(socket: any, roomID: string) {
+    private async handleJoinRoom(socket: Socket, roomID: string) {
         console.log(`Client ${socket.id} is joining room: ${roomID}`);
         socket.join(roomID); // Adds the client to the specified room
+        socket.emit("auctionDetails", {"auctionDetails":"value"})
     }
 
     /**
