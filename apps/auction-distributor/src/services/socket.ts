@@ -1,13 +1,33 @@
 import {Server, Socket} from 'socket.io';
 import {redisPub, redisSub} from "../config/redis";
+import { RedisCacheService } from './RedisCacheService';
 require('dotenv').config();
+
+const currentAuctionMeta = {
+    activeIndex:-1,
+    maxIndex:2,
+    listingId:"101",
+    timeStamp:1089483048,
+    price:500,
+    decrementPrice:8,
+    minimumPrice:420,
+    status:'AVAILABLE'
+  };
+
+  const eventMap:any = {
+    PREPARING_NEXT_ITEM: "PREPARING_NEXT_ITEM",
+    PRODUCT_SOLD: "PRODUCT_SOLD",
+    UNSOLD: "PRODUCT_UNSOLD",
+    MAIN_AUCTION_STARTED: "MAIN_AUCTION_STARTED",
+    MAIN_AUCTION_ENDED: "MAIN_AUCTION_ENDED",
+};
 
 class SocketService {
     private readonly _io: Server;
-
+    private redisCacheService: RedisCacheService;
     constructor() {
         console.log("Initializing Socket Server...");
-
+        this.redisCacheService = new RedisCacheService();
         // Initialize the Socket.IO server
         this._io = new Server({
             cors: {
@@ -19,6 +39,20 @@ class SocketService {
         // Subscribe to all Redis channels
         this.setupRedisSubscription();
     }
+
+    private async fetchFromCache<T>(key: string): Promise<T | null> {
+        try {
+          return await this.redisCacheService.get<T>(key);
+        } catch (error) {
+        //   logger.error(`Error fetching key "${key}" from cache: ${error}`);
+          return null;
+        }
+      }
+
+
+    public async getCurrentAuctionMeta() {
+        return await this.fetchFromCache<typeof currentAuctionMeta>('currentAuctionMeta');
+      }
 
     /**
      * Initializes Redis Pub/Sub listeners
@@ -43,13 +77,40 @@ class SocketService {
      */
     private handleRedisMessage(pattern: string, channel: string, message: string) {
         console.log(`Message received from channel "${channel}":`, message);
-        console.log(`Message: ${message}`);
-        console.log(`Pattern: ${pattern}`);
+        // console.log(`Message: ${message}`);
+        // console.log(`Pattern: ${pattern}`);
 
         const [roomID, topic] = channel.split("|"); // Assuming the channel format is RoomID|Topic
         if (roomID) {
             console.log(`Broadcasting message to room "${roomID}" with topic "${topic}".`);
-            this._io.to(roomID).emit(topic || "UPDATE", JSON.parse(message));
+    
+            
+            
+            const roomName = "ROOM_1"; // This can be dynamic
+            
+            const eventSuffix = eventMap[topic] || "UPDATE";
+            const eventName = `${roomName}|${eventSuffix}`;
+
+            if(eventSuffix=='PRODUCT_SOLD'){
+                try {
+                    // Parse the Redis message to extract winner socket ID
+                    const winnerObjFromServer = JSON.parse(message);
+                    const winnerSocketId = winnerObjFromServer.socketId;
+                    // console.log('winner',winnerObjFromServer,roomID)
+                    console.log('emitting to client',eventName);
+                    // Emit winner message
+                    this._io.to(winnerObjFromServer.socketId).emit(eventName, {msg:"You are the winner!",auctionStatus:'SOLD',winnerStatus:true});
+        
+                    // Broadcast loser message to others in the room
+                    this._io.to(roomID).except(winnerObjFromServer.socketId).emit(eventName, {msg:"You lost the bid.",auctionStatus:'SOLD',winnerStatus:false});
+                } catch (error) {
+                    console.error("Failed to parse Redis message or emit events:", error);
+                }
+            }
+            else{
+            this._io.to(roomName).emit(eventName, JSON.parse(message));
+            }
+            
         } else {
             console.warn(`Invalid channel format, unable to extract roomID: ${channel}`);
         }
@@ -68,7 +129,7 @@ class SocketService {
             socket.on("joinRoom", (roomID: string) => this.handleJoinRoom(socket, roomID));
 
             // Handle placing bids
-            socket.on("PLACE_BID", (clientId: string) => this.handlePlaceBid(socket, clientId));
+            socket.on(`ROOM_1|PLACE_BID`, (bidderMeta: any) => this.handlePlaceBid(bidderMeta));
         });
     }
 
@@ -80,7 +141,9 @@ class SocketService {
     private async handleJoinRoom(socket: Socket, roomID: string) {
         console.log(`Client ${socket.id} is joining room: ${roomID}`);
         socket.join(roomID); // Adds the client to the specified room
-        socket.emit("auctionDetails", {"auctionDetails":"value"})
+
+        let currentLiveAuctionMeta = await this.getCurrentAuctionMeta();
+        socket.emit("auctionDetails", currentLiveAuctionMeta);
     }
 
     /**
@@ -88,10 +151,11 @@ class SocketService {
      * @param socket - The client's socket instance
      * @param clientId - The ID of the client placing the bid
      */
-    private async handlePlaceBid(socket: any, clientId: string) {
-        console.log(`Client ${socket.id} placed a bid.`);
-        const message = JSON.stringify({ winnerId: clientId });
-        await redisPub.publish("PLACE_BID", message);
+    private async handlePlaceBid(bidderMeta:any) {
+        console.log('GOT BIDDER META',JSON.parse(bidderMeta));
+        //socketId Mapper Required?
+        // const message = JSON.stringify({ winnerId: clientId,winnerSocketId:socket.id });
+        await redisPub.publish(`ROOM_1|PLACE_BID`, bidderMeta);
     }
 
     /**

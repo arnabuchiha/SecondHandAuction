@@ -3,10 +3,20 @@ import { auctionCache, auctionListings, currentAuctionMeta, pub, sub } from '../
 import { AuctionCache, Listing } from '../interfaces/interfaceTypes';
 import { RedisCacheService } from './RedisCacheService';
 import {logger} from "./Logger";
+import { AuctionStatus } from '@prisma/client';
 
 const intervalCache: Record<string, NodeJS.Timeout> = {};
 const INTERVAL_NAME_ROOM1 = 'room1';
+const delayBetweenItems = 10000;
+const updateIntervals = 20000;
 
+export interface WinnerMetaObj{
+  winnerId:string,
+  socketId:string,
+  timestamp:string,
+  listingId:number,
+  currentPrice:number
+}
 class AuctionEngine {
   private redisCacheService: RedisCacheService;
   // private auctionId: string;
@@ -29,15 +39,17 @@ class AuctionEngine {
 
     this.globalAuctionConfig();
 
-    sub.subscribe('PLACE_BID');
+    sub.subscribe('ROOM_1|PLACE_BID');
     sub.subscribe('REQUEST_INFO');
 
     sub.on('message', async (channel, message) => {
       logger.debug(`Received message on channel: ${channel}, message: ${message}`);
+      console.log('MESSAGE RECIEVED FROM SUB',channel);
       try {
-        if (channel === 'PLACE_BID') {
-          await this.updateWinnerDetails(message, message);
-          await this.clearIntervalsAndNextProductForAuction('WinnerIdFormatHere');
+        if (channel === 'ROOM_1|PLACE_BID') {
+          console.log('request from place bid channel---');
+          await this.updateWinnerDetails(message);
+          await this.clearIntervalsAndNextProductForAuction(message);
         }
       } catch (error) {
         logger.error(`Error handling message on channel ${channel}: ${error}`);
@@ -45,32 +57,42 @@ class AuctionEngine {
     });
   }
 
-  private async updateWinnerDetails(listingId: string, winnerBidderId: string) {
+  private async updateWinnerDetails(winnerMeta: string) {
     try {
+      const winnerObj = JSON.parse(winnerMeta);
+
       const auctionListings = await this.getAuctionListings();
       const currentAuctionMeta = await this.getCurrentAuctionMeta();
 
+      const updatedData = {
+        winningBidderId:winnerObj.winnerId,
+        winningBidderTime: Date.now().toString(),
+        status: 'SOLD',
+        currentPrice:winnerObj.currentPrice
+      };
+
       if (auctionListings && currentAuctionMeta) {
-        const index = auctionListings.findIndex((item) => item.listingId === listingId);
+        const index = auctionListings.findIndex((item) => item.listingId === winnerObj.listingId);
 
-        if (index !== currentAuctionMeta.activeIndex || auctionListings[index].status !== 'AVAILABLE') {
-          logger.warn(`Invalid bid request for listingId: ${listingId}`);
-          return;
-        }
+        // if (index !== currentAuctionMeta.activeIndex || auctionListings[index].status !== 'AVAILABLE') {
+        //   logger.warn(`Invalid bid request for listingId: ${listingId}`);
+        //   return;
+        // }
+        // winnerId:"clientId-xoxo",
+        // socketId:socketInstance.id,
+        // timestamp:Date.now(),
+        // listingId:101,
+        // currentPrice:price
 
-        const updatedData = {
-          winnerBidderId,
-          winningBidTime: Date.now().toString(),
-          status: 'SOLD',
-        };
+       
 
         auctionListings[index] = { ...auctionListings[index], ...updatedData };
         await this.redisCacheService.set('auctionListings', auctionListings);
 
-        logger.info(`Updated winner details for listingId: ${listingId}`);
+        logger.info(`Updated winner details for listingId: ${winnerObj.listingId}`);
       }
     } catch (error) {
-      logger.error(`Error updating winner details for listingId ${listingId}: ${error}`);
+      // logger.error(`Error updating winner details for listingId ${listingId}: ${error}`);
     }
   }
 
@@ -113,12 +135,12 @@ class AuctionEngine {
       console.log('start time',auctionStartTimeUnix,auctionEndTimeUnix);
       const currentTimeUnix = Math.floor(Date.now() / 1000);
 
-      await pub.publish('Room_1|MAIN_AUCTION_STARTED',
-         JSON.stringify({ msg: 'Auction Started For the day!!' }));
+      await pub.publish('ROOM_1|MAIN_AUCTION_STARTED',
+         JSON.stringify({ msg: 'Auction Started For the day!!',pauseTimer:10000,AuctionStatus:'LIVE' }));
 
 
       setTimeout(async () => {
-        await this.prepareNextItemForAuction();
+        await this.prepareNextItemForAuctionWithDelay(delayBetweenItems);
       }, auctionStartTimeUnix - currentTimeUnix);
 
     //   setTimeout(async () => {
@@ -131,7 +153,11 @@ class AuctionEngine {
 
   public async triggerAuctionEnd() {
     try {
-      await pub.publish('Room_1|AUCTION_ENDED', JSON.stringify({ msg: 'Auction Ended For the day!!' }));
+      await pub.publish('ROOM_1|MAIN_AUCTION_ENDED', JSON.stringify(
+        { msg: 'Auction Ended For the day!!',
+          pauseTimer:10000,
+          auctionStatus:"PAUSE" }
+        ));
       logger.info('Auction end triggered successfully.');
     } catch (error) {
       logger.error(`Error triggering auction end: ${error}`);
@@ -162,9 +188,10 @@ class AuctionEngine {
         auctionListings[listingIndex].status = 'UNSOLD';
         await this.redisCacheService.set('auctionListings', auctionListings);
 
-        await pub.publish('Room_1|UNSOLD', JSON.stringify({
-            status: 'UNSOLD',
+        await pub.publish('ROOM_1|UNSOLD', JSON.stringify({
+            auctionStatus: 'UNSOLD',
             msg: 'Item was unsold',
+            pauseTimer: 10000
           }));
 
         logger.info(`Marked listing at index ${listingIndex} as UNSOLD.`);
@@ -178,8 +205,8 @@ class AuctionEngine {
 private async prepareNextItemForAuction() {
   try {
     await pub.publish(
-      'Room_1|PREPARING_NEXT_ITEM',
-      JSON.stringify({ msg: 'Preparing next item for auction!!' })
+      'ROOM_1|PREPARING_NEXT_ITEM',
+      JSON.stringify({ msg: 'Preparing next item for auction!!',pauseTimer:20000,auctionStatus:'PAUSE' })
     );
 
     const auctionMeta = await this.getCurrentAuctionMeta();
@@ -208,74 +235,91 @@ private async prepareNextItemForAuction() {
     if (intervalCache[INTERVAL_NAME_ROOM1]) {
       clearInterval(intervalCache[INTERVAL_NAME_ROOM1]);
     }
-
-    const roomUpdate = setInterval(async () => {
-      try {
-        const auctionMetaLiveData = await this.getCurrentAuctionMeta();
-        if (!auctionMetaLiveData) {
+   
+      const roomUpdate = setInterval(async () => {
+        try {
+          const auctionMetaLiveData = await this.getCurrentAuctionMeta();
+          if (!auctionMetaLiveData) {
+            clearInterval(roomUpdate);
+            return;
+          }
+  
+          // Decrement the price
+          const updatedPrice =
+            auctionMetaLiveData.price - auctionMetaLiveData.decrementPrice;
+  
+          // If the price falls below the minimum price, mark as UNSOLD
+          if (updatedPrice < auctionMetaLiveData.minimumPrice) {
+            clearInterval(roomUpdate);
+            await this.markCurrentListingUnsold(auctionMetaLiveData.activeIndex);
+            await this.prepareNextItemForAuctionWithDelay(delayBetweenItems);
+            return;
+          }
+  
+          // Update and publish the new price
+          auctionMetaLiveData.price = updatedPrice;
+          await this.redisCacheService.set('currentAuctionMeta', auctionMetaLiveData);
+  
+          await pub.publish(
+            'ROOM_1|UPDATE',
+            JSON.stringify({
+              ...auctionMetaLiveData,
+              timeStamp: Date.now(),
+              price: updatedPrice,
+            })
+          );
+        } catch (error) {
+          logger.error(`Error in room update interval: ${error}`);
           clearInterval(roomUpdate);
-          return;
         }
+        
+      //   Number(this.auctionTimer)
+      }, updateIntervals);
 
-        // Decrement the price
-        const updatedPrice =
-          auctionMetaLiveData.price - auctionMetaLiveData.decrementPrice;
-
-        // If the price falls below the minimum price, mark as UNSOLD
-        if (updatedPrice < auctionMetaLiveData.minimumPrice) {
-          clearInterval(roomUpdate);
-          await this.markCurrentListingUnsold(auctionMetaLiveData.activeIndex);
-          await this.prepareNextItemForAuction();
-          return;
-        }
-
-        // Update and publish the new price
-        auctionMetaLiveData.price = updatedPrice;
-        await this.redisCacheService.set('currentAuctionMeta', auctionMetaLiveData);
-
-        await pub.publish(
-          'Room_1|UPDATE',
-          JSON.stringify({
-            ...auctionMetaLiveData,
-            timeStamp: Date.now(),
-            price: updatedPrice,
-          })
-        );
-      } catch (error) {
-        logger.error(`Error in room update interval: ${error}`);
-        clearInterval(roomUpdate);
-      }
-    //   Number(this.auctionTimer)
-    }, 5000);
+      intervalCache[INTERVAL_NAME_ROOM1] = roomUpdate;
+   
+   
 
     // Store the interval reference
-    intervalCache[INTERVAL_NAME_ROOM1] = roomUpdate;
+    
 
   } catch (error) {
     logger.error(`Error preparing next item for auction: ${error}`);
   }
 }
 
+private async prepareNextItemForAuctionWithDelay(delay:number){
+  setTimeout(async()=>{
+    await this.prepareNextItemForAuction();
+  },delay);
+}
 
 
 
-  private async clearIntervalsAndNextProductForAuction(winnerBidderId:string) {
+
+  private async clearIntervalsAndNextProductForAuction(winnerMeta:string) {
+
     try {
       clearInterval(intervalCache[INTERVAL_NAME_ROOM1]);
 
       // let currentAuctionMeta = await this.getCurrentAuctionMeta();
       //check status 
 
+      let winnerMetaObj:WinnerMetaObj = JSON.parse(winnerMeta);
+
+      console.log('WINNER META TEST',winnerMetaObj);
      
-      await pub.publish('Room_1|PRODUCT_SOLD', JSON.stringify({
-        status: 'SOLD',
-        winnerBidderId,
+      await pub.publish('ROOM_1|PRODUCT_SOLD', JSON.stringify({
+        ...winnerMetaObj,
+        pauseTimer:10000,
         msg: 'PLEASE WAIT FOR THE NEXT AUCTION TO START',
+        auctionStatus:'SOLD'
+
       }));
       
       
 
-      await this.prepareNextItemForAuction();
+      await this.prepareNextItemForAuctionWithDelay(delayBetweenItems);
       logger.info('Cleared intervals and prepared next product for auction.');
     } catch (error) {
       logger.error(`Error clearing intervals: ${error}`);
