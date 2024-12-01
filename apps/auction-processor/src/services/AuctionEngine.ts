@@ -100,7 +100,7 @@ export class AuctionEngine {
 
     console.log('within handle place bid33',auctionListingForBid.status);
 
-    if(auctionListingForBid.status!='PENDING'){
+    if(auctionListingForBid.status=='SOLD'){
         //send to the user that the product is not available for auction 
         //already sold
         return;
@@ -285,6 +285,7 @@ export class AuctionEngine {
       listingId: activeAuctionListing.id,
       auctionId:auctionData.id,
       listingLastRefreshed: Date.now(),
+      timeElapsed:0,
       originalPrice: activeAuctionListing.startingPrice,
       currentPrice: activeAuctionListing.startingPrice,
       decrementPrice: auctionData.decrementPrice,

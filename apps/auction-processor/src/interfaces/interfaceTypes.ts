@@ -54,6 +54,7 @@ export  interface CurrentAuctionMeta {
     listingId: string;
     auctionId:string;
     listingLastRefreshed: number;
+    timeElapsed:number;
     originalPrice: number;
     currentPrice:number;
     decrementPrice: number;

@@ -7,11 +7,16 @@ const currentAuctionMeta = {
     activeIndex:-1,
     maxIndex:2,
     listingId:"101",
-    timeStamp:1089483048,
-    price:500,
+    auctionId:"674852b954a42cb28b7bf730",
+    listingLastRefreshed:1089483048,
+    originalPrice:500,
+    currentPrice:-1,
     decrementPrice:8,
+    decrementInterval:-1,
     minimumPrice:420,
-    status:'AVAILABLE'
+    status:'AVAILABLE',
+    roundNumber:0,
+    productSection:""
   };
 
   const eventMap:any = {
@@ -126,7 +131,15 @@ class SocketService {
             console.log(`New client connected: ${socket.id}`);
 
             // Handle room joining
-            socket.on("joinRoom", (roomID: string) => this.handleJoinRoom(socket, roomID));
+            socket.on("joinRoom", async(roomID: string) => {
+                this.handleJoinRoom(socket, roomID);
+                //suppose this is getting Metadata for the given roomId
+                let currentLiveAuctionMeta = await this.getCurrentAuctionMeta();
+                if(currentLiveAuctionMeta){
+                let timeElapsed = Date.now() - currentLiveAuctionMeta.listingLastRefreshed;
+                this._io.to(socket.id).emit(`${roomID}|REQUEST_INFO`,JSON.stringify({...currentLiveAuctionMeta,timeElapsed}))
+                }
+        });
 
             // Handle placing bids
             socket.on(`ROOM_1|PLACE_BID`, (bidderMeta: any) => this.handlePlaceBid(bidderMeta));
