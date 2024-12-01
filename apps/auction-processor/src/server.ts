@@ -8,7 +8,7 @@ import { Request, Response } from "express";
 
 
 const server = http.createServer(app);
-
+const auctionService = new AuctionEngine();
 async function init(){
     console.log('start')
     // const socketService = new SocketService();
@@ -16,37 +16,55 @@ async function init(){
 
     const cronjobEmulator = new CronJobEmulator();
     let status = await cronjobEmulator.setAuctionDataForDay();
-    if(status){
-        const auctionService = new AuctionEngine();
-        await auctionService.startAuctionInRoom("674852b954a42cb28b7bf730","ROOM_1");
-    }
+    console.log('Data entered  in redis',status)
+    // if(status){
+    //     const auctionService = new AuctionEngine();
+    //     await auctionService.startAuctionInRoom("674852b954a42cb28b7bf730","ROOM_1");
+    // }
     logger.info('updated to redisss',status);
 
+    app.use('/auction', router); // Adjust the prefix as needed
+
     server.listen(process.env.PORT,()=>{
+        console.log('HTTP Server started at PORT',process.env.PORT);
         logger.info('HTTP Server started at PORT',process.env.PORT);
     });
 
     // socketService.initListeners();
 }
 
-// router.get('/start', async (req: Request, res: Response) => {
-//     try {
-//         // Call the init function which starts the auction
-//         await init();
 
-//         // Respond to the client that the auction has started
-//         res.status(200).json({
-//             message: "Auction started successfully."
-//         });
-//     } catch (error) {
-//         // Handle any errors and send a proper response
-//         res.status(500).json({
-//             message: "Failed to start auction",
-//             error: "error"
-//         });
-//     }
-// });
 
+router.get('/start', async (req: Request, res: Response) => {
+    console.log('started auction!!');
+    try {     
+        await auctionService.startAuctionInRoom("674852b954a42cb28b7bf730","ROOM_1");
+        res.status(200).json({
+            message: "Auction started successfully."
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: "Failed to start auction",
+            error: "error"
+        });
+    }
+});
+
+router.get('/end', async (req: Request, res: Response) => {
+    
+    try {
+            console.log('Auction End Triggered!!');            
+            await auctionService.triggerAuctionEnd("ROOM_1");
+        res.status(200).json({
+            message: "Auction Ended successfully."
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: "Failed to End auction",
+            error: "error"
+        });
+    }
+});
 
 
 init().then(()=>{
@@ -54,6 +72,10 @@ init().then(()=>{
 }).catch(err=>{
     logger.error(err);
 });
+
+
+
+
 
 
 process.on('SIGINT', () => {

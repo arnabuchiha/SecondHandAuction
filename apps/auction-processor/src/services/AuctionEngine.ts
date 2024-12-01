@@ -183,6 +183,7 @@ export class AuctionEngine {
 
   // Trigger the end of the auction for a specific room
   public async triggerAuctionEnd(roomId: string): Promise<void> {
+    if (intervalCache[roomId]) clearInterval(intervalCache[roomId]);
     const topic = `${roomId}|MAIN_AUCTION_ENDED`;
     try {
       await pub.publish(
