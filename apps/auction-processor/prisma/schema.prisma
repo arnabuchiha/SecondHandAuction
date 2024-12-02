@@ -219,6 +219,7 @@ model Auction {
   updatedAt               DateTime      @updatedAt
   products                Product[]
   auctionItems            AuctionItem[]
+  orders                  Order[]
 }
 
 enum AuctionItemStatus {
@@ -296,6 +297,8 @@ model Order {
   buyer           Buyer          @relation(fields: [buyerUserId], references: [userId])
   productID       String         @db.ObjectId
   product         Product        @relation(fields: [productID], references: [id])
+  auctionId       String         @db.ObjectId
+  auction         Auction        @relation(fields: [auctionId], references: [id])
   status          OrderStatus    @default(ORDER_PLACED)
   totalAmount     Float
   deliveryDate    DateTime

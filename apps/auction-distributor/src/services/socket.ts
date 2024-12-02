@@ -1,6 +1,7 @@
 import {Server, Socket} from 'socket.io';
 import {redisPub, redisSub} from "../config/redis";
 import { RedisCacheService } from './RedisCacheService';
+import AuctionService from "./AuctionService";
 require('dotenv').config();
 
 const currentAuctionMeta = {
@@ -30,6 +31,7 @@ const currentAuctionMeta = {
 class SocketService {
     private readonly _io: Server;
     private redisCacheService: RedisCacheService;
+    private auctionService: AuctionService;
     constructor() {
         console.log("Initializing Socket Server...");
         this.redisCacheService = new RedisCacheService();
@@ -40,7 +42,7 @@ class SocketService {
                 origin: "*",
             },
         });
-
+        this.auctionService = new AuctionService();
         // Subscribe to all Redis channels
         this.setupRedisSubscription();
     }
@@ -88,11 +90,11 @@ class SocketService {
         const [roomID, topic] = channel.split("|"); // Assuming the channel format is RoomID|Topic
         if (roomID) {
             console.log(`Broadcasting message to room "${roomID}" with topic "${topic}".`);
-    
-            
-            
+
+
+
             const roomName = "ROOM_1"; // This can be dynamic
-            
+
             const eventSuffix = eventMap[topic] || "UPDATE";
             const eventName = `${roomName}|${eventSuffix}`;
 
@@ -105,7 +107,7 @@ class SocketService {
                     console.log('emitting to client',eventName);
                     // Emit winner message
                     this._io.to(winnerObjFromServer.socketId).emit(eventName, {msg:"You are the winner!",auctionStatus:'SOLD',winnerStatus:true});
-        
+
                     // Broadcast loser message to others in the room
                     this._io.to(roomID).except(winnerObjFromServer.socketId).emit(eventName, {msg:"You lost the bid.",auctionStatus:'SOLD',winnerStatus:false});
                 } catch (error) {
@@ -115,7 +117,7 @@ class SocketService {
             else{
             this._io.to(roomName).emit(eventName, JSON.parse(message));
             }
-            
+
         } else {
             console.warn(`Invalid channel format, unable to extract roomID: ${channel}`);
         }

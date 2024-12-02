@@ -1,4 +1,5 @@
 import Redis from 'ioredis';
+import {RedisCacheService} from "../services/RedisCacheService";
 require('dotenv').config();
 
 const redisURI = `redis://${process.env.REDIS_USERNAME}:
@@ -8,4 +9,5 @@ ${process.env.REDIS_PORT}`;
 
 const redisSub = new Redis(redisURI);
 const redisPub = new Redis(redisURI);
-export {redisSub, redisPub};
+const redisCache = new RedisCacheService();
+export {redisSub, redisPub, redisCache};
