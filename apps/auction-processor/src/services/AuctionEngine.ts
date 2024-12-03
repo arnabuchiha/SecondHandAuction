@@ -8,6 +8,7 @@ import { logger } from "./Logger";
 import { RedisCacheService } from "./RedisCacheService";
 import { RedisEventHandler } from "./RedisEventHandler";
 import { AuctionMetadataService } from "./AuctionMetadataService";
+import AuctionService from "./AuctionService";
 
 interface DelayOptions {
   intervalBetweenProducts: number;
@@ -15,15 +16,16 @@ interface DelayOptions {
 }
 
 export class AuctionEngine {
-  private readonly redisCacheService: RedisCacheService;
   private readonly redisEventHandler: RedisEventHandler;
   private readonly auctionMetadataService: AuctionMetadataService;
-  private intervalCache: Record<string, NodeJS.Timeout>;
+  private readonly intervalCache: Record<string, NodeJS.Timeout>;
 
-  constructor() {
+  constructor(
+    private readonly redisCacheService: RedisCacheService,
+    private auctionService: AuctionService,
+  ) {
     logger.info("Initializing Auction Server...");
 
-    this.redisCacheService = new RedisCacheService();
     this.auctionMetadataService = new AuctionMetadataService(
       this.redisCacheService,
     );
@@ -48,7 +50,7 @@ export class AuctionEngine {
     try {
       // Fetch the auction data using auctionId
       const auctionData =
-        await this.auctionMetadataService.getAuctionInfoById(auctionId);
+        await this.auctionService.getAuctionInfoById(auctionId);
       if (!auctionData) return;
 
       // Publish auction start event
@@ -86,7 +88,7 @@ export class AuctionEngine {
 
       // Fetch auction data
       const auctionData =
-        await this.auctionMetadataService.getAuctionInfoById(auctionId);
+        await this.auctionService.getAuctionInfoById(auctionId);
       if (!auctionData) return;
 
       // Find the index of the listing
@@ -265,7 +267,7 @@ export class AuctionEngine {
 
       // Get auction data
       const auctionData =
-        await this.auctionMetadataService.getAuctionInfoById(auctionId);
+        await this.auctionService.getAuctionInfoById(auctionId);
       if (!auctionData) return;
 
       // Prepare new auction meta

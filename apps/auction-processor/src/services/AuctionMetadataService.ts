@@ -25,18 +25,6 @@ export class AuctionMetadataService {
     );
   }
 
-  // Get auction data from Redis cache based on auctionId
-  async getAuctionInfoById(auctionId: string): Promise<AuctionCache | null> {
-    try {
-      const auctionData =
-        await this.cacheService.get<AuctionCache[]>("auctionData");
-      return auctionData?.find((item) => item.id === auctionId) || null;
-    } catch (err) {
-      logger.error("Error fetching auction info:", err);
-      return null;
-    }
-  }
-
   async updateAuctionPrice(
     roomId: string,
     auctionId: string,

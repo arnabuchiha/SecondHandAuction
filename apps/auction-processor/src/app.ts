@@ -1,15 +1,40 @@
-import express from "express";
+import express, { Application } from "express";
 import cors from "cors";
 import sseRoutes from "./routes/sseRoutes";
 import auctionRoute from "./routes/auctionRoute";
 
-const app = express();
+class App {
+  public app: Application;
 
-app.use(cors());
-app.use(express.json());
-app.use(express.static("public"));
+  constructor() {
+    this.app = express();
+    this.initializeMiddleware();
+    this.initializeRoutes();
+    this.serveStaticFiles();
+  }
 
-app.use("/sse", sseRoutes);
-app.use("/auction",auctionRoute)
+  /**
+   * Initializes middleware for the application.
+   */
+  private initializeMiddleware(): void {
+    this.app.use(cors());
+    this.app.use(express.json());
+  }
 
-export default app;
+  /**
+   * Sets up routes for the application.
+   */
+  private initializeRoutes(): void {
+    this.app.use("/sse", sseRoutes);
+    this.app.use("/auction", auctionRoute);
+  }
+
+  /**
+   * Configures the app to serve static files.
+   */
+  private serveStaticFiles(): void {
+    this.app.use(express.static("public"));
+  }
+}
+
+export default new App().app;

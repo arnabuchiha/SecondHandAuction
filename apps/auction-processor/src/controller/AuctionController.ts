@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
-import {
-  updateAuction,
-  updateAuctionItemsInCache,
-} from "../services/AuctionService";
+import AuctionService from "../services/AuctionService";
+import { cacheService } from "../config/redis";
+
+const auctionService = new AuctionService(cacheService);
 
 export const scheduleAuction = async (
   req: Request,
@@ -10,8 +10,8 @@ export const scheduleAuction = async (
 ): Promise<any> => {
   const { auctionId, dateTime } = req.body;
   try {
-    await updateAuction(auctionId, dateTime);
-    await updateAuctionItemsInCache(auctionId);
+    await auctionService.updateAuction(auctionId, dateTime);
+    await auctionService.updateAuctionItemsInCache(auctionId);
     /**
      * Schedule auction from here
      */
