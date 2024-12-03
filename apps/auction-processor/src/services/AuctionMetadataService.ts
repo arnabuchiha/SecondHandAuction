@@ -5,16 +5,14 @@ import {
   AuctionCache,
 } from "../interfaces/interfaceTypes";
 import { logger } from "./Logger";
+import { AuctionItem } from "@prisma/client";
+import AuctionService from "./AuctionService";
 
 export class AuctionMetadataService {
-  constructor(private cacheService: RedisCacheService) {}
-
-  async getAuctionListings(auctionId: string): Promise<Listing[] | null> {
-    return await this.cacheService.get<Listing[]>(
-      // `auctionListings_${auctionId}`,
-      `auctionListings`,
-    );
-  }
+  constructor(
+    private cacheService: RedisCacheService,
+    private auctionService: AuctionService,
+  ) {}
 
   async getCurrentAuctionMeta(
     roomId: string,
@@ -40,7 +38,8 @@ export class AuctionMetadataService {
 
     if (newPrice <= minimumPrice) {
       // Mark the current listing as unsold
-      const auctionListings = await this.getAuctionListings(auctionId);
+      const auctionListings =
+        await this.auctionService.getAuctionListings(auctionId);
       if (!auctionListings) return null;
 
       const listing = auctionListings[auctionMeta.activeIndex];

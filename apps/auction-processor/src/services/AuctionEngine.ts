@@ -9,6 +9,7 @@ import { RedisCacheService } from "./RedisCacheService";
 import { RedisEventHandler } from "./RedisEventHandler";
 import { AuctionMetadataService } from "./AuctionMetadataService";
 import AuctionService from "./AuctionService";
+import { AuctionItemWithDetails } from "../types/auctionTypes";
 
 interface DelayOptions {
   intervalBetweenProducts: number;
@@ -28,6 +29,7 @@ export class AuctionEngine {
 
     this.auctionMetadataService = new AuctionMetadataService(
       this.redisCacheService,
+      this.auctionService,
     );
     this.redisEventHandler = new RedisEventHandler(
       this.handlePlaceBid.bind(this),
@@ -77,7 +79,7 @@ export class AuctionEngine {
 
       // Fetch auction listings
       const auctionListings =
-        await this.auctionMetadataService.getAuctionListings(auctionId);
+        await this.auctionService.getAuctionListings(auctionId);
       if (!auctionListings) return;
 
       // Find the listing for the bid
@@ -112,12 +114,15 @@ export class AuctionEngine {
         return;
       }
 
-      // Check if the listing is already sold
-      if (auctionListingForBid.status === "SOLD") {
-        // Send to the user that the product is not available for auction
-        // Already sold
-        return;
-      }
+      // // Check if the listing is already sold
+      /**
+       * TODO: Uncomment for prod
+       */
+      // if (auctionListingForBid.status === "SOLD") {
+      //   // Send to the user that the product is not available for auction
+      //   // Already sold
+      //   return;
+      // }
 
       // Mark the current listing as sold and notify users
       const updateStatus = await this.markCurrentListingSoldAndNotifyUsers(
@@ -147,7 +152,7 @@ export class AuctionEngine {
    * @returns A boolean indicating the success of the operation.
    */
   public async markCurrentListingSoldAndNotifyUsers(
-    auctionListings: Listing[],
+    auctionListings: AuctionItemWithDetails[],
     itemIndex: number,
     roomId: string,
     bidderMeta: BidderMeta,
@@ -157,7 +162,7 @@ export class AuctionEngine {
 
       // Update the listing with the winning bidder information
       auctionListings[itemIndex].winningBidderUserId = userId;
-      auctionListings[itemIndex].winningBidTime = Date.now().toString();
+      auctionListings[itemIndex].winningBidTime = new Date();
       auctionListings[itemIndex].status = "SOLD";
 
       // Save the updated auction listings back to the cache
@@ -192,7 +197,7 @@ export class AuctionEngine {
   ): Promise<void> {
     try {
       const auctionListings =
-        await this.auctionMetadataService.getAuctionListings(auctionId);
+        await this.auctionService.getAuctionListings(auctionId);
       if (auctionListings && auctionListings[listingIndex]) {
         auctionListings[listingIndex].status = "UNSOLD";
         await this.redisCacheService.set("auctionListings", auctionListings);
@@ -257,7 +262,7 @@ export class AuctionEngine {
 
       // Get auction listings
       const auctionListings =
-        await this.auctionMetadataService.getAuctionListings(auctionId);
+        await this.auctionService.getAuctionListings(auctionId);
       if (!auctionListings || !auctionListings[nextProductIndex]) {
         await this.triggerAuctionEnd(roomId);
         return;
@@ -281,11 +286,12 @@ export class AuctionEngine {
         originalPrice: activeAuctionListing.startingPrice,
         currentPrice: activeAuctionListing.startingPrice,
         decrementPrice: auctionData.decrementPrice,
-        minimumPrice: activeAuctionListing.minimumPrice,
+        minimumPrice: activeAuctionListing.product.minPrice,
         status: "AVAILABLE",
         roundNumber: 0,
         decrementInterval: auctionData.decrementInterval,
-        productSection: activeAuctionListing.section || "CATEGORY1",
+        productSection:
+          activeAuctionListing.product.qualification || "CATEGORY1",
       };
 
       // Update the cache with the new auction metadata

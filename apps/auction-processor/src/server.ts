@@ -49,12 +49,12 @@ class AuctionProcessor {
         const cronjobEmulator = new CronJobEmulator();
         let status = await cronjobEmulator.setAuctionDataForDay();
 
-        // await this.auctionService.updateAuctionItemsInCache(
-        //   "674852b954a42cb28b7bf730",
-        // );
+        await this.auctionService.updateAuctionItemsInCache(
+          "674aa80838cf9e8310b20625",
+        );
 
         await this.auctionEngine.startAuctionInRoom(
-          "674852b954a42cb28b7bf730",
+          "674aa80838cf9e8310b20625",
           "ROOM_1",
         );
 
