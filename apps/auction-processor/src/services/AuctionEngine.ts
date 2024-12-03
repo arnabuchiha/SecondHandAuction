@@ -215,21 +215,13 @@ export class AuctionEngine {
     auctionId: string,
     delayOptions: DelayOptions,
   ): Promise<void> {
-    try {
-      // Wait for 2 seconds
-      await this.delay(2000);
-
-      // Notify that the next item is being prepared
+    setTimeout(async () => {
       await this.redisEventHandler.publicPreparingNext(roomId);
 
-      // Wait for intervalBetweenProducts
-      await this.delay(delayOptions.intervalBetweenProducts * 1000);
-
-      // Prepare the next product
-      await this.prepareNextProductInRoomId(roomId, auctionId);
-    } catch (error) {
-      logger.error(`Error in prepareNextProductInRoomIdWithDelay: ${error}`);
-    }
+      setTimeout(async () => {
+        await this.prepareNextProductInRoomId(roomId, auctionId);
+      }, delayOptions.intervalBetweenProducts * 1000);
+    }, 2000);
   }
 
   /**
