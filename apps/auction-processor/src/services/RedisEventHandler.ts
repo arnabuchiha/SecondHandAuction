@@ -8,17 +8,17 @@ export class RedisEventHandler {
   ) {}
   // Initialize Redis subscriptions for relevant channels
   subscribeToChannels() {
-    sub.subscribe("ROOM_1|PLACE_BID", (err, count) => {
+    sub.psubscribe("*|PLACE_BID", (err, count) => {
       if (err) {
         logger.error("Failed to subscribe to pattern:", err);
         return;
       }
       logger.info(
-        `Subscribed to ${count} channel(s) matching pattern 'ROOM_[1-4]|PLACE_BID'`,
+        `Subscribed to ${count} channel(s) matching pattern '*|PLACE_BID'`,
       );
     });
 
-    sub.subscribe("ROOM_[1-4]|REQUEST_INFO", (err, count) => {
+    sub.psubscribe("*|REQUEST_INFO", (err, count) => {
       if (err) {
         logger.error("Failed to subscribe to REQUEST_INFO:", err);
       } else {
@@ -38,19 +38,23 @@ export class RedisEventHandler {
 
   */
   attachListeners() {
-    sub.on("message", async (channel, message) => {
+    sub.on("pmessage", async (pattern, channel, message) => {
       logger.info(
-        `Received message on channel: ${channel}, message: ${message}`,
+        `Pattern: ${pattern}, Channel: ${channel}, Message: ${message}`,
       );
       logger.debug(
-        `Received message on channel: ${channel}, message: ${message}`,
+        `Pattern: ${pattern}, Channel: ${channel}, Message: ${message}`,
       );
-
-      // Handle PLACE_BID events
-      if (channel.includes("PLACE_BID")) {
-        const [roomId] = channel.split("|");
-        logger.info(`Received room ${roomId}`);
-        await this.onPlaceBidHandler(roomId, JSON.parse(message));
+      console.log(channel);
+      try {
+        // Handle PLACE_BID events
+        if (channel.includes("PLACE_BID")) {
+          const [roomId] = channel.split("|");
+          logger.info(`Received room ${roomId}`);
+          await this.onPlaceBidHandler(roomId, JSON.parse(message));
+        }
+      } catch (err) {
+        logger.error(err);
       }
 
       // Additional Redis event handling logic can be added here
@@ -106,6 +110,7 @@ export class RedisEventHandler {
     price: number,
     listingId: string,
   ) {
+    console.log("SOLD", roomId);
     await pub.publish(
       `${roomId}|PRODUCT_SOLD`,
       JSON.stringify({

@@ -76,7 +76,7 @@ export class AuctionEngine {
   private handlePlaceBid = async (roomId: string, bidderMeta: BidderMeta) => {
     try {
       const { userId, socketId, listingId, price, auctionId } = bidderMeta;
-
+      console.log("Handle Place Bid", bidderMeta);
       // Fetch auction listings
       const auctionListings =
         await this.auctionService.getAuctionListings(auctionId);
@@ -151,7 +151,7 @@ export class AuctionEngine {
    * @param bidderMeta - Metadata about the bidder.
    * @returns A boolean indicating the success of the operation.
    */
-  public async markCurrentListingSoldAndNotifyUsers(
+  private async markCurrentListingSoldAndNotifyUsers(
     auctionListings: AuctionItemWithDetails[],
     itemIndex: number,
     roomId: string,

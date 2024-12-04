@@ -55,7 +55,7 @@ class AuctionProcessor {
 
         await this.auctionEngine.startAuctionInRoom(
           "674aa80838cf9e8310b20625",
-          "ROOM_1",
+          "674aa80838cf9e8310b20625",
         );
 
         res.status(200).json({
@@ -72,7 +72,7 @@ class AuctionProcessor {
     router.get("/end", async (req: Request, res: Response) => {
       try {
         console.log("Auction End Triggered!!");
-        await this.auctionEngine.triggerAuctionEnd("ROOM_1");
+        await this.auctionEngine.triggerAuctionEnd("674aa80838cf9e8310b20625");
         res.status(200).json({
           message: "Auction Ended successfully.",
         });

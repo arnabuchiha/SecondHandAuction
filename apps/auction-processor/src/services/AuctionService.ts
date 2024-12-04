@@ -1,4 +1,9 @@
-import { Auction, AuctionItem, ProductQualification } from "@prisma/client";
+import {
+  Auction,
+  AuctionItem,
+  AuctionItemStatus,
+  ProductQualification,
+} from "@prisma/client";
 import prisma from "../config/prisma";
 import { logger } from "./Logger";
 import { RedisCacheService } from "./RedisCacheService";
@@ -73,7 +78,12 @@ class AuctionService {
       );
 
       results.forEach((auctionItems) => {
-        sortedAuctions.push(...auctionItems);
+        sortedAuctions.push(
+          ...auctionItems.map((auctionItem) => {
+            auctionItem.status = AuctionItemStatus.PENDING;
+            return auctionItem;
+          }),
+        );
       });
       await this.cacheService.set("auctionItems:" + auctionId, sortedAuctions);
       return sortedAuctions;

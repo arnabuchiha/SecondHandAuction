@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "private": true,
     "scripts": {
-        "start": "node dist/index",
+        "start": "node dist/server.js",
         "build": "tsc -p.",
         "dev": "dotenvx run -- tsc-watch --onSuccess \"node dist/server.js\" | pino-pretty"
     },
