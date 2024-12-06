@@ -7,14 +7,6 @@ import { logger } from "./Logger";
 import { CurrentAuctionMeta } from "../types/interfaceTypes";
 require("dotenv").config();
 
-const eventMap: any = {
-  PREPARING_NEXT_ITEM: "PREPARING_NEXT_ITEM",
-  PRODUCT_SOLD: "PRODUCT_SOLD",
-  UNSOLD: "PRODUCT_UNSOLD",
-  MAIN_AUCTION_STARTED: "MAIN_AUCTION_STARTED",
-  MAIN_AUCTION_ENDED: "MAIN_AUCTION_ENDED",
-};
-
 class SocketService {
   private readonly _io: Server;
   private redisCacheService: RedisCacheService;

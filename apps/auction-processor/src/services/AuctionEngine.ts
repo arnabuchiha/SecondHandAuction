@@ -10,6 +10,7 @@ import { RedisEventHandler } from "./RedisEventHandler";
 import { AuctionMetadataService } from "./AuctionMetadataService";
 import AuctionService from "./AuctionService";
 import { AuctionItemWithDetails } from "../types/auctionTypes";
+import { AuctionItemStatus } from "@prisma/client";
 
 interface DelayOptions {
   intervalBetweenProducts: number;
@@ -79,7 +80,7 @@ export class AuctionEngine {
       console.log("Handle Place Bid", bidderMeta);
       // Fetch auction listings
       const auctionListings =
-        await this.auctionService.getAuctionListings(auctionId);
+        await this.auctionService.getAuctionItems(auctionId);
       if (!auctionListings) return;
 
       // Find the listing for the bid
@@ -145,14 +146,14 @@ export class AuctionEngine {
 
   /**
    * Marks the current listing as SOLD and notifies users.
-   * @param auctionListings - The list of auction listings.
+   * @param auctionItems - The list of auction listings.
    * @param itemIndex - The index of the item in the listings array.
    * @param roomId - The ID of the room where the auction is held.
    * @param bidderMeta - Metadata about the bidder.
    * @returns A boolean indicating the success of the operation.
    */
   private async markCurrentListingSoldAndNotifyUsers(
-    auctionListings: AuctionItemWithDetails[],
+    auctionItems: AuctionItemWithDetails[],
     itemIndex: number,
     roomId: string,
     bidderMeta: BidderMeta,
@@ -161,12 +162,17 @@ export class AuctionEngine {
       const { userId, socketId, listingId, price } = bidderMeta;
 
       // Update the listing with the winning bidder information
-      auctionListings[itemIndex].winningBidderUserId = userId;
-      auctionListings[itemIndex].winningBidTime = new Date();
-      auctionListings[itemIndex].status = "SOLD";
+      auctionItems[itemIndex].winningBidderUserId = userId;
+      auctionItems[itemIndex].winningBidTime = new Date();
+      auctionItems[itemIndex].status = "SOLD";
 
       // Save the updated auction listings back to the cache
-      await this.redisCacheService.set("auctionListings", auctionListings);
+      await this.redisCacheService.set("auctionListings", auctionItems);
+      //TODO: Review Code
+      await this.auctionService.updateAuctionItemStatus(
+        auctionItems[itemIndex].id,
+        AuctionItemStatus.SOLD,
+      );
 
       // Notify users about the sold product
       await this.redisEventHandler.publishProductSold(
@@ -196,12 +202,15 @@ export class AuctionEngine {
     listingIndex: number,
   ): Promise<void> {
     try {
-      const auctionListings =
-        await this.auctionService.getAuctionListings(auctionId);
-      if (auctionListings && auctionListings[listingIndex]) {
-        auctionListings[listingIndex].status = "UNSOLD";
-        await this.redisCacheService.set("auctionListings", auctionListings);
-
+      const auctionItems = await this.auctionService.getAuctionItems(auctionId);
+      if (auctionItems && auctionItems[listingIndex]) {
+        auctionItems[listingIndex].status = "UNSOLD";
+        //TODO: Review code
+        // await this.redisCacheService.set("auctionListings", auctionItems);
+        await this.auctionService.updateAuctionItemStatus(
+          auctionItems[listingIndex].id,
+          AuctionItemStatus.UNSOLD,
+        );
         await this.redisEventHandler.publishProductUnSold(roomId);
 
         logger.info(`Marked listing at index ${listingIndex} as UNSOLD.`);
@@ -262,7 +271,7 @@ export class AuctionEngine {
 
       // Get auction listings
       const auctionListings =
-        await this.auctionService.getAuctionListings(auctionId);
+        await this.auctionService.getAuctionItems(auctionId);
       if (!auctionListings || !auctionListings[nextProductIndex]) {
         await this.triggerAuctionEnd(roomId);
         return;

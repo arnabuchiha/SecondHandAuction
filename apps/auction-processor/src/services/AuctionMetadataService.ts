@@ -39,7 +39,7 @@ export class AuctionMetadataService {
     if (newPrice <= minimumPrice) {
       // Mark the current listing as unsold
       const auctionListings =
-        await this.auctionService.getAuctionListings(auctionId);
+        await this.auctionService.getAuctionItems(auctionId);
       if (!auctionListings) return null;
 
       const listing = auctionListings[auctionMeta.activeIndex];

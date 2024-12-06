@@ -29,13 +29,27 @@ class AuctionService {
       return null;
     }
   }
-  async getAuctionListings(
+  async getAuctionItems(
     auctionId: string,
   ): Promise<AuctionItemWithDetails[] | null> {
-    return await this.cacheService.get<AuctionItemWithDetails[]>(
+    const auctionItemIds = await this.cacheService.get<string[]>(
       // `auctionListings_${auctionId}`,
       `auctionItems:${auctionId}`,
     );
+    if (!auctionItemIds) return null;
+    //TODO: Add db call
+    const result: AuctionItemWithDetails[] = [];
+    for (const auctionItemId of auctionItemIds) {
+      const auctionItem = await this.cacheService.get<AuctionItemWithDetails>(
+        "auctionItem:" + auctionItemId,
+      );
+      if (!auctionItem) {
+        //TODO: Get from Db
+        continue;
+      }
+      result.push(auctionItem);
+    }
+    return result;
   }
   updateAuction = async (auctionId: string, dateTime: Date) => {
     logger.info("Auction updated successfully", dateTime);
@@ -85,7 +99,15 @@ class AuctionService {
           }),
         );
       });
-      await this.cacheService.set("auctionItems:" + auctionId, sortedAuctions);
+      const auctionItemIds = [];
+      for (const auctionItem of sortedAuctions) {
+        auctionItemIds.push(auctionItem.id);
+        await this.cacheService.set(
+          "auctionItem:" + auctionItem.id,
+          auctionItem,
+        );
+      }
+      await this.cacheService.set("auctionItems:" + auctionId, auctionItemIds);
       return sortedAuctions;
     } catch (err) {
       logger.error("Error fetching auction items:", err);
@@ -98,6 +120,23 @@ class AuctionService {
       },
     });
     await this.cacheService.set("auction:" + auctionId, auction);
+  };
+  updateAuctionItemStatus = async (
+    auctionItemId: string,
+    status: AuctionItemStatus,
+  ) => {
+    const auctionItem = await this.cacheService.get<AuctionItem>(
+      `auctionItem:${auctionItemId}`,
+    );
+    if (!auctionItem) {
+      //TODO: Return from DB
+      return;
+    }
+    auctionItem.status = status;
+    await this.cacheService.set<AuctionItem>(
+      `auctionItem:${auctionItemId}`,
+      auctionItem,
+    );
   };
 }
 export default AuctionService;

@@ -1,6 +1,15 @@
 import { pub, sub } from "../cache";
 import { logger } from "./Logger";
 import { CurrentAuctionMeta } from "../interfaces/interfaceTypes";
+import {
+  AuctionEndEvent,
+  AuctionStartEvent,
+  PreparingNextItem,
+  PriceUpdateEvent,
+  ProductSoldEvent,
+  ProductUnSoldEvent,
+} from "../types/AuctionEvents";
+import { createEvent } from "../utils/AuctionEventUtil";
 
 export class RedisEventHandler {
   constructor(
@@ -62,46 +71,47 @@ export class RedisEventHandler {
   }
 
   async publishAuctionStart(roomId: string) {
-    await pub.publish(
-      `${roomId}|MAIN_AUCTION_STARTED`,
-      JSON.stringify({
+    const event = createEvent<AuctionStartEvent>(
+      "MAIN_AUCTION_STARTED",
+      roomId,
+      {
         msg: "Auction Started For the day!!",
         pauseTimer: 10000,
-        AuctionStatus: "LIVE",
-      }),
+        auctionStatus: "LIVE",
+      },
     );
+    await pub.publish(`${roomId}|MAIN_AUCTION_STARTED`, JSON.stringify(event));
   }
 
   async publishAuctionEnd(roomId: string) {
-    await pub.publish(
-      `${roomId}|MAIN_AUCTION_ENDED`,
-      JSON.stringify({
-        msg: "Auction Ended For the day!!",
-        pauseTimer: 10000,
-        auctionStatus: "PAUSE",
-      }),
-    );
+    const event = createEvent<AuctionEndEvent>("MAIN_AUCTION_ENDED", roomId, {
+      msg: "Auction Ended For the day!!",
+      pauseTimer: 10000,
+      auctionStatus: "PAUSE",
+    });
+
+    await pub.publish(`${roomId}|MAIN_AUCTION_ENDED`, JSON.stringify(event));
   }
   async publicPreparingNext(roomId: string) {
-    await pub.publish(
-      `${roomId}|PREPARING_NEXT_ITEM`,
-      JSON.stringify({
-        msg: "Preparing next item for auction!!",
-        timestamp: Date.now(),
-        pauseTimer: 20000,
+    const event = createEvent<PreparingNextItem>(
+      "PREPARING_NEXT_ITEM",
+      roomId,
+      {
         auctionStatus: "PAUSE",
-      }),
-    );
-  }
-  async publishProductUnSold(roomId: string) {
-    await pub.publish(
-      `${roomId}|UNSOLD`,
-      JSON.stringify({
-        auctionStatus: "UNSOLD",
         msg: "Item was unsold",
         pauseTimer: 10000,
-      }),
+      },
     );
+    await pub.publish(`${roomId}|PREPARING_NEXT_ITEM`, JSON.stringify(event));
+  }
+  async publishProductUnSold(roomId: string) {
+    const event = createEvent<ProductUnSoldEvent>("PRODUCT_UNSOLD", roomId, {
+      auctionStatus: "UNSOLD",
+      msg: "Item was unsold",
+      pauseTimer: 10000,
+    });
+
+    await pub.publish(`${roomId}|PRODUCT_UNSOLD`, JSON.stringify(event));
   }
   async publishProductSold(
     roomId: string,
@@ -110,19 +120,19 @@ export class RedisEventHandler {
     price: number,
     listingId: string,
   ) {
+    console.log("User Id: ", userId);
+    const event = createEvent<ProductSoldEvent>("PRODUCT_SOLD", roomId, {
+      winnerId: userId,
+      socketId,
+      currentPrice: price,
+      listingId,
+      pauseTimer: 10000,
+      msg: "PLEASE WAIT FOR THE NEXT AUCTION TO START",
+      auctionStatus: "SOLD",
+    });
+    logger.info("SOLD EVENT:" + JSON.stringify(event));
     console.log("SOLD", roomId);
-    await pub.publish(
-      `${roomId}|PRODUCT_SOLD`,
-      JSON.stringify({
-        winnerId: userId,
-        socketId: socketId,
-        currentPrice: price,
-        listingId,
-        pauseTimer: 10000,
-        msg: "PLEASE WAIT FOR THE NEXT AUCTION TO START",
-        auctionStatus: "SOLD",
-      }),
-    );
+    await pub.publish(`${roomId}|PRODUCT_SOLD`, JSON.stringify(event));
   }
 
   async notifyBidInvalid(roomId: string, userId: string, reason: string) {
@@ -136,6 +146,10 @@ export class RedisEventHandler {
     );
   }
   async publishPriceUpdate(roomId: string, auctionMeta: CurrentAuctionMeta) {
-    await pub.publish(`${roomId}|PRICE_UPDATE`, JSON.stringify(auctionMeta));
+    const event = createEvent<PriceUpdateEvent>("PRICE_UPDATE", roomId, {
+      ...auctionMeta,
+    });
+
+    await pub.publish(`${roomId}|PRICE_UPDATE`, JSON.stringify(event));
   }
 }

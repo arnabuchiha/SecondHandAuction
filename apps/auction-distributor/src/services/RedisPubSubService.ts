@@ -1,6 +1,8 @@
 import { redisPub, redisSub } from "../config/redis";
 import { Server } from "socket.io";
 import { logger } from "./Logger";
+import { createEvent } from "../utils/AuctionEventUtil";
+import { ProductSoldEvent } from "../types/AuctionEvents";
 
 export class RedisPubSubService {
   private _io: Server;
@@ -28,42 +30,111 @@ export class RedisPubSubService {
    */
   handleRedisMessage(pattern: string, channel: string, message: string) {
     try {
-      console.log(`Redis message from Redis channel: ${channel}:${message}`);
+      console.log(
+        `Redis message received - Channel: ${channel}, Message: ${message}`,
+      );
+
+      // Parse the channel to extract roomID and topic
       const [roomID, topic] = channel.split("|");
+      if (!roomID || !topic) {
+        throw new Error(`Invalid channel format: ${channel}`);
+      }
+
+      // Map Redis topics to event suffixes
       const eventMap: Record<string, string> = {
         PREPARING_NEXT_ITEM: "PREPARING_NEXT_ITEM",
         PRODUCT_SOLD: "PRODUCT_SOLD",
-        UNSOLD: "PRODUCT_UNSOLD",
+        PRODUCT_UNSOLD: "PRODUCT_UNSOLD",
         MAIN_AUCTION_STARTED: "MAIN_AUCTION_STARTED",
         MAIN_AUCTION_ENDED: "MAIN_AUCTION_ENDED",
       };
 
-      const eventSuffix = eventMap[topic] || "UPDATE";
+      // Determine event suffix and construct the event name
+      const eventSuffix = eventMap[topic] || "PRICE_UPDATE";
       const eventName = `${roomID}|${eventSuffix}`;
 
-      if (eventSuffix === "PRODUCT_SOLD") {
-        try {
-          const winnerObj = JSON.parse(message);
-          this._io.to(winnerObj.socketId).emit(eventName, {
-            msg: "You are the winner!",
-            auctionStatus: "SOLD",
-            winnerStatus: true,
-          });
-          this._io.to(roomID).except(winnerObj.socketId).emit(eventName, {
+      // Parse the message
+      const parsedMessage = JSON.parse(message);
+
+      // Handle specific events
+      switch (eventSuffix) {
+        case "PRODUCT_SOLD":
+          this.handleProductSold(roomID, eventName, parsedMessage);
+          break;
+
+        case "PRODUCT_UNSOLD":
+        case "MAIN_AUCTION_STARTED":
+        case "MAIN_AUCTION_ENDED":
+        case "PREPARING_NEXT_ITEM":
+          this._io.to(roomID).emit(eventName, parsedMessage);
+          if (eventSuffix === "MAIN_AUCTION_STARTED") {
+            this._io
+              .to(roomID)
+              .emit(`${roomID}|AUCTION_DETAILS`, parsedMessage);
+          }
+          break;
+        case "PRICE_UPDATE":
+          this._io.to(roomID).emit(eventName, parsedMessage);
+          break;
+        default:
+          this._io.to(roomID).emit(eventName, parsedMessage);
+      }
+    } catch (error) {
+      logger.error("Failed to handle Redis message:", error);
+    }
+  }
+  private handleProductSold(roomID: string, eventName: string, message: any) {
+    try {
+      logger.info(message.data);
+      const { socketId, winnerId } = message.data;
+
+      if (!socketId || !winnerId) {
+        throw new Error("Invalid PRODUCT_SOLD message format");
+      }
+      const event = createEvent<ProductSoldEvent>("PRODUCT_SOLD", roomID, {
+        ...message.data,
+      });
+      // Emit to the winner
+      this._io.to(socketId).emit(eventName, {
+        ...event,
+        data: {
+          ...message.data,
+          msg: "You are the winner!",
+          auctionStatus: "SOLD",
+          winnerStatus: true,
+        },
+      });
+      // this._io.to(socketId).emit(eventName, {
+      //   msg: "You are the winner!",
+      //   auctionStatus: "SOLD",
+      //   winnerStatus: true,
+      // });
+
+      // Emit to other participants
+      this._io
+        .to(roomID)
+        .except(socketId)
+        .emit(eventName, {
+          ...event,
+          data: {
+            ...message.data,
             msg: "You lost the bid.",
             auctionStatus: "SOLD",
             winnerStatus: false,
-          });
-        } catch (error) {
-          console.error("Failed to parse Redis message or emit events:", error);
-        }
-      } else {
-        this._io.to(roomID).emit(eventName, JSON.parse(message));
-      }
+          },
+        });
+      // this._io.to(roomID).except(socketId).emit(eventName, {
+      //   msg: "You lost the bid.",
+      //   auctionStatus: "SOLD",
+      //   winnerStatus: false,
+      // });
+
+      logger.info(`PRODUCT_SOLD event processed for room: ${roomID}`);
     } catch (error) {
-      logger.error("Failed to parse Redis message or emit event:", error);
+      logger.error("Failed to handle PRODUCT_SOLD event:" + error);
     }
   }
+
   /**
    * Handles bid placement by broadcasting the bid to a Redis channel
    * @param channel - The client's channel instance
