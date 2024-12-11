@@ -48,7 +48,7 @@ export interface AuctionCache {
   updatedAt: string; // Date when the auction was last updated (ISO 8601 string)
 }
 
-export interface CurrentAuctionMeta {
+export interface AuctionMeta {
   activeIndex: number;
   maxIndex: number;
   listingId: string;

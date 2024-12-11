@@ -67,7 +67,7 @@ class SocketService {
     socket.join(roomID); // Adds the client to the specified room
 
     const metadata: CurrentAuctionMeta | null =
-      await this.redisCacheService.get("currentAuctionMeta");
+      await this.redisCacheService.get(`currentAuctionMeta:${roomID}`);
     return metadata
       ? { ...metadata, timeElapsed: Date.now() - metadata.listingLastRefreshed }
       : null;

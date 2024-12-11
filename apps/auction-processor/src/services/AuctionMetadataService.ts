@@ -1,68 +1,23 @@
 import { RedisCacheService } from "./RedisCacheService";
 import {
-  CurrentAuctionMeta,
+  AuctionMeta,
   Listing,
   AuctionCache,
 } from "../interfaces/interfaceTypes";
-import { logger } from "./Logger";
-import { AuctionItem } from "@prisma/client";
-import AuctionService from "./AuctionService";
 
 export class AuctionMetadataService {
-  constructor(
-    private cacheService: RedisCacheService,
-    private auctionService: AuctionService,
-  ) {}
+  constructor(private cacheService: RedisCacheService) {}
 
-  async getCurrentAuctionMeta(
-    roomId: string,
-  ): Promise<CurrentAuctionMeta | null> {
-    return await this.cacheService.get<CurrentAuctionMeta>(
+  async getCurrentAuctionMeta(roomId: string): Promise<AuctionMeta | null> {
+    return await this.cacheService.get<AuctionMeta>(
       // `currentAuctionMeta_${roomId}`,
-      `currentAuctionMeta`,
+      `currentAuctionMeta:${roomId}`,
     );
   }
-
-  async updateAuctionPrice(
-    roomId: string,
-    auctionId: string,
-  ): Promise<CurrentAuctionMeta | null> {
-    const auctionMeta = await this.getCurrentAuctionMeta(roomId);
-    if (!auctionMeta) return null;
-
-    const { originalPrice, roundNumber, decrementPrice, minimumPrice } =
-      auctionMeta;
-
-    // Calculate new price
-    const newPrice = originalPrice - roundNumber * decrementPrice;
-
-    if (newPrice <= minimumPrice) {
-      // Mark the current listing as unsold
-      const auctionListings =
-        await this.auctionService.getAuctionItems(auctionId);
-      if (!auctionListings) return null;
-
-      const listing = auctionListings[auctionMeta.activeIndex];
-      listing.status = "UNSOLD";
-
-      // Save updated listings to cache
-      await this.cacheService.set(
-        `auctionListings_${auctionId}`,
-        auctionListings,
-      );
-
-      return null; // No further updates needed if price is below minimum
-    }
-
-    // Update the auction metadata
-    const updatedMeta: CurrentAuctionMeta = {
-      ...auctionMeta,
-      currentPrice: newPrice,
-      roundNumber: auctionMeta.roundNumber + 1,
-      listingLastRefreshed: Date.now(),
-    };
-
-    await this.cacheService.set(`currentAuctionMeta_${roomId}`, updatedMeta);
-    return updatedMeta;
-  }
+  updateAuctionMeta = async (auctionMeta: AuctionMeta) => {
+    await this.cacheService.set(
+      `currentAuctionMeta:${auctionMeta.auctionId}`,
+      auctionMeta,
+    );
+  };
 }

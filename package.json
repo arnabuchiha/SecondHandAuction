@@ -21,6 +21,8 @@
     "packages/*"
   ],
   "dependencies": {
-    "@dotenvx/dotenvx": "^1.25.1"
+    "@date-fns/utc": "^2.1.0",
+    "@dotenvx/dotenvx": "^1.25.1",
+    "date-fns": "^4.1.0"
   }
 }

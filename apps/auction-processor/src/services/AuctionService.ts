@@ -7,11 +7,17 @@ import {
 import prisma from "../config/prisma";
 import { logger } from "./Logger";
 import { RedisCacheService } from "./RedisCacheService";
-import { AuctionCache } from "../interfaces/interfaceTypes";
+import { AuctionMeta } from "../interfaces/interfaceTypes";
 import { AuctionItemWithDetails } from "../types/auctionTypes";
+import { UTCDate } from "@date-fns/utc";
+import OrderService from "./OrderService";
+import orderService from "./OrderService";
 
 class AuctionService {
-  constructor(private cacheService: RedisCacheService) {}
+  private orderService: OrderService;
+  constructor(private cacheService: RedisCacheService) {
+    this.orderService = new OrderService();
+  }
 
   /**
    * Get auction data from Redis cache based on auctionId
@@ -65,8 +71,10 @@ class AuctionService {
     logger.info("Auction updated successfully" + auction);
   };
 
-  updatePrice = (price: number, dateTime: Date) => {};
-
+  /**
+   * Update Auction Items in Cache for auction start
+   * @param auctionId
+   */
   updateAuctionItemsInCache = async (auctionId: string) => {
     const sortedAuctions: any[] = [];
 
@@ -107,11 +115,37 @@ class AuctionService {
           auctionItem,
         );
       }
+      //Store the ids of all auctionItems in a new cache set
       await this.cacheService.set("auctionItems:" + auctionId, auctionItemIds);
       return sortedAuctions;
     } catch (err) {
       logger.error("Error fetching auction items:", err);
     }
+  };
+  getAuctionItemIds = async (auctionId: string) => {
+    const auctionItemIds = await this.cacheService.get<string[]>(
+      `auctionItems:${auctionId}`,
+    );
+    if (auctionItemIds && auctionItemIds.length > 0) return auctionItemIds;
+    return [];
+  };
+  getAuctionItem = async (auctionItemId: string) => {
+    let auctionItem = await this.cacheService.get<AuctionItemWithDetails>(
+      "auctionItem:" + auctionItemId,
+    );
+    if (!auctionItem) {
+      auctionItem = await prisma.auctionItem.findUnique({
+        where: {
+          id: auctionItemId,
+        },
+        include: {
+          product: true,
+        },
+      });
+      this.cacheService.set("auctionItem:" + auctionItemId, auctionItem);
+      return auctionItem;
+    }
+    return auctionItem;
   };
   updateAuctionInCache = async (auctionId: string) => {
     const auction = await prisma.auction.findUnique({
@@ -128,15 +162,62 @@ class AuctionService {
     const auctionItem = await this.cacheService.get<AuctionItem>(
       `auctionItem:${auctionItemId}`,
     );
-    if (!auctionItem) {
-      //TODO: Return from DB
+    try {
+      prisma.auctionItem.update({
+        where: {
+          id: auctionItemId,
+        },
+        data: {
+          status,
+        },
+      });
+    } catch (error) {
+      logger.error("Error updating auction item:" + error);
+    }
+    if (auctionItem) {
+      auctionItem.status = status;
+      await this.cacheService.set<AuctionItem>(
+        `auctionItem:${auctionItemId}`,
+        auctionItem,
+      );
+    }
+  };
+
+  /**
+   * Mark AuctionItem sold in both cache and DB
+   * @param auctionItemId
+   * @param winningBidderUserId
+   */
+  markAuctionItemSold = async (
+    auctionItemId: string,
+    winningBidderUserId: string,
+  ) => {
+    try {
+      const auctionItem = await this.getAuctionItem(auctionItemId);
+      if (!auctionItem) {
+        logger.error("Auction item not found");
+        return;
+      }
+      await this.orderService.placeOrder(
+        winningBidderUserId,
+        auctionItem,
+        auctionItemId,
+      );
+      const updatedAuctionItem = await prisma.auctionItem.update({
+        where: {
+          id: auctionItemId,
+        },
+        data: {
+          winningBidTime: new UTCDate(),
+          winningBidderUserId: winningBidderUserId,
+          status: AuctionItemStatus.SOLD,
+        },
+      });
+      this.cacheService.set("auctionItem:" + auctionItemId, updatedAuctionItem);
+    } catch (err) {
+      logger.error("Error updating auction item:" + err);
       return;
     }
-    auctionItem.status = status;
-    await this.cacheService.set<AuctionItem>(
-      `auctionItem:${auctionItemId}`,
-      auctionItem,
-    );
   };
 }
 export default AuctionService;

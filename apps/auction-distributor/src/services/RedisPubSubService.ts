@@ -76,8 +76,10 @@ export class RedisPubSubService {
         case "PRICE_UPDATE":
           this._io.to(roomID).emit(eventName, parsedMessage);
           break;
-        default:
+        default: {
+          logger.error("Error in event handler:" + eventSuffix);
           this._io.to(roomID).emit(eventName, parsedMessage);
+        }
       }
     } catch (error) {
       logger.error("Failed to handle Redis message:", error);

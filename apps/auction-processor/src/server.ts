@@ -29,7 +29,9 @@ class AuctionProcessor {
     try {
       logger.info("Starting server initialization...");
       const cronjobEmulator = new CronJobEmulator();
-      const status = await cronjobEmulator.setAuctionDataForDay();
+      const status = await cronjobEmulator.setAuctionDataForDay(
+        "67567eccd87723c5f85fdad8",
+      );
       logger.info(`Data entered into Redis: ${status}`);
 
       this.server.listen(process.env.PORT, () => {
@@ -47,7 +49,9 @@ class AuctionProcessor {
       console.log("started auction!!");
       try {
         const cronjobEmulator = new CronJobEmulator();
-        let status = await cronjobEmulator.setAuctionDataForDay();
+        let status = await cronjobEmulator.setAuctionDataForDay(
+          "67567eccd87723c5f85fdad8",
+        );
 
         await this.auctionService.updateAuctionItemsInCache(
           "67567eccd87723c5f85fdad8",

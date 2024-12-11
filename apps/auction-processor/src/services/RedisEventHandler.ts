@@ -1,6 +1,6 @@
 import { pub, sub } from "../cache";
 import { logger } from "./Logger";
-import { CurrentAuctionMeta } from "../interfaces/interfaceTypes";
+import { AuctionMeta } from "../interfaces/interfaceTypes";
 import {
   AuctionEndEvent,
   AuctionStartEvent,
@@ -92,7 +92,7 @@ export class RedisEventHandler {
 
     await pub.publish(`${roomId}|MAIN_AUCTION_ENDED`, JSON.stringify(event));
   }
-  async publicPreparingNext(roomId: string) {
+  async publishPreparingNext(roomId: string) {
     const event = createEvent<PreparingNextItem>(
       "PREPARING_NEXT_ITEM",
       roomId,
@@ -145,7 +145,7 @@ export class RedisEventHandler {
       }),
     );
   }
-  async publishPriceUpdate(roomId: string, auctionMeta: CurrentAuctionMeta) {
+  async publishPriceUpdate(roomId: string, auctionMeta: AuctionMeta) {
     const event = createEvent<PriceUpdateEvent>("PRICE_UPDATE", roomId, {
       ...auctionMeta,
     });

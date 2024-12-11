@@ -1,4 +1,4 @@
-import { CurrentAuctionMeta } from "../interfaces/interfaceTypes";
+import { AuctionMeta } from "../interfaces/interfaceTypes";
 
 export interface BaseEvent {
   event: string; // e.g., 'MAIN_AUCTION_STARTED', 'PRICE_UPDATE'
@@ -26,7 +26,7 @@ export interface AuctionEndEvent extends BaseEvent {
 
 export interface PriceUpdateEvent extends BaseEvent {
   event: "PRICE_UPDATE";
-  data: CurrentAuctionMeta;
+  data: AuctionMeta;
 }
 
 export interface ProductSoldEvent extends BaseEvent {
