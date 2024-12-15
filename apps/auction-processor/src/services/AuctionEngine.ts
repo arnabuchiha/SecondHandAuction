@@ -335,14 +335,6 @@ export class AuctionEngine {
         return;
       }
 
-      // Check if we have reached the last product in the auction
-      if (previousAuctionMeta.activeIndex >= previousAuctionMeta.maxIndex) {
-        logger.info(
-          `All products have been auctioned in room ${roomId}. Triggering auction end.`,
-        );
-        await this.triggerAuctionEnd(roomId);
-        return;
-      }
       // Fetch all the auction items and ensure the next product exists
       const auctionItemIds =
         await this.auctionService.getAuctionItemIds(auctionId);
