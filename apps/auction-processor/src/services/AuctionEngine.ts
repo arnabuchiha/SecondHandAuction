@@ -207,6 +207,7 @@ export class AuctionEngine {
     try {
       logger.debug(`Marking listing at index ${itemIndex} as SOLD.`);
       const { userId, socketId, listingId, price } = bidderMeta;
+      this.clearExistingInterval(roomId);
 
       // Store the updated state back into the cache (if needed)
       await this.auctionService.markAuctionItemSold(auctionItemId, userId);

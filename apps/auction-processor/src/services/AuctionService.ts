@@ -214,7 +214,7 @@ class AuctionService {
           status: AuctionItemStatus.SOLD,
         },
       });
-      this.cacheService.set("auctionItem:" + auctionItemId, updatedAuctionItem);
+      await this.cacheService.set("auctionItem:" + auctionItemId, updatedAuctionItem);
     } catch (err) {
       logger.error("Error updating auction item:" + err);
       return;
