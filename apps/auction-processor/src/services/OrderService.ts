@@ -9,7 +9,7 @@ class OrderService {
   placeOrder = async (
     userId: string,
     auctionItem: AuctionItemWithDetails,
-    auctionId: string,
+    auctionId: string
   ) => {
     const buyer = await prisma.buyer.findUnique({ where: { id: userId } });
     if (!buyer) {
@@ -20,6 +20,7 @@ class OrderService {
       data: {
         buyerUserId: buyer.id,
         productID: auctionItem.product.id,
+        auctionId: auctionId,
         totalAmount: auctionItem.finalPrice ?? 0,
         deliveryDate: addDays(new UTCDate(), 7),
         deliveryAddress: buyer.companyAddress,
