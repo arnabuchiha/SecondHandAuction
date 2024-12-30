@@ -1,0 +1,101 @@
+---
+########################################
+# Auction-Distributer Deployment
+########################################
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auction-distributor-deployment
+  labels:
+    app: auction-distributor
+spec:
+  # We want to be able to scale this up
+  replicas: 3
+  selector:
+    matchLabels:
+      app: auction-distributor
+  template:
+    metadata:
+      labels:
+        app: auction-distributor
+    spec:
+      containers:
+        - name: auction-distributor
+          # Use the ACR image you pushed
+          image: auction_ws_client-auction-distributer:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8010
+          # Load secrets from the Secret we created
+          envFrom:
+            - secretRef:
+                name: my-auction-distributor-secrets
+          # If you have non-secret environment variables, you can do inline or use a ConfigMap
+          # env:
+          #   - name: REDIS_HOST
+          #     value: "some-host"
+          #   - name: PORT
+          #     value: "8010"
+
+---
+########################################
+# Auction-Distributer Service
+########################################
+apiVersion: v1
+kind: Service
+metadata:
+  name: auction-distributor-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: auction-distributor
+  ports:
+    - port: 8010
+      targetPort: 8010
+
+---
+########################################
+# Auction-Processor Deployment
+########################################
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auction-processor-deployment
+  labels:
+    app: auction-processor
+spec:
+  # Hard-coded to 1 replica
+  replicas: 1
+  selector:
+    matchLabels:
+      app: auction-processor
+  template:
+    metadata:
+      labels:
+        app: auction-processor
+    spec:
+      containers:
+        - name: auction-processor
+          image: auction_ws_client-auction-processor:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8001
+          envFrom:
+            - secretRef:
+                name: my-auction-processor-secrets
+
+---
+########################################
+# Auction-Processor Service
+########################################
+apiVersion: v1
+kind: Service
+metadata:
+  name: auction-processor-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: auction-processor
+  ports:
+    - port: 8001
+      targetPort: 8001
