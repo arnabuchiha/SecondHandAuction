@@ -1,0 +1,360 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Language {
+  EN
+  NL
+}
+
+enum UserRole {
+  SELLER
+  BUYER
+  ADMIN
+  STAFF
+  DELIVERY
+}
+
+enum UserStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  INACTIVE
+}
+
+model User {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  name      String?
+  email     String    @unique
+  role      UserRole  @default(SELLER)
+  clerkId   String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  seller    Seller?
+  buyer     Buyer?
+  admin     Admin?
+  staff     Staff?
+  delivery  Delivery?
+}
+
+model Admin {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @unique @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+}
+
+model Staff {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @unique @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+}
+
+model Delivery {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @unique @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+}
+
+enum SellerType {
+  LIVESTOCK_FARMER
+  LIVESTOCK_TRADER
+}
+
+model Seller {
+  id                 String         @id @default(auto()) @map("_id") @db.ObjectId
+  userId             String         @unique @db.ObjectId
+  user               User           @relation(fields: [userId], references: [id])
+  companyName        String
+  ubnNumber          String
+  companyAddress     String
+  kvkNumber          String
+  vatNumber          String
+  bankAccountNumber  String
+  contactPersonName  String
+  phoneNumber        String
+  emailAddress       String
+  companyType        SellerType
+  expectedQuantities Int[]          @default([0, 0])
+  userStatus         UserStatus     @default(PENDING)
+  language           Language       @default(NL)
+  products           Product[]
+  ratings            SellerRating[]
+}
+
+model SellerRating {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  sellerUserId String   @db.ObjectId
+  seller       Seller   @relation(fields: [sellerUserId], references: [userId])
+  buyerUserId  String   @db.ObjectId
+  buyer        Buyer    @relation(fields: [buyerUserId], references: [userId])
+  rating       Int      @default(0) // 0-10
+  comment      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+enum BuyerType {
+  BUTCHER_SHOP
+  WHOLESALER
+  MEAT_DISTRIBUTOR
+}
+
+model Buyer {
+  id                 String          @id @default(auto()) @map("_id") @db.ObjectId
+  userId             String          @unique @db.ObjectId
+  user               User            @relation(fields: [userId], references: [id])
+  companyName        String
+  companyAddress     String
+  country            String
+  vatNumber          String
+  kvkNumber          String
+  contactPersonName  String
+  emailAddress       String
+  phoneNumber        String
+  companyType        BuyerType
+  expectedQuantities Int[]           @default([0, 0])
+  activeBuyers       Int?
+  userStatus         UserStatus      @default(PENDING)
+  ratings            ProductRating[]
+  orders             Order[]
+  auctionItems       AuctionItem[]
+  biddings           Bidding[]
+  SellerRating       SellerRating[]
+}
+
+enum Gender {
+  SHEEP_MALE
+  SHEEP_FEMALE
+  LAMB_MALE
+  LAMB_FEMALE
+}
+
+enum Province {
+  DRENTHE
+  FLEVOLAND
+  FRIESLAND
+  GELDERLAND
+  GRONINGEN
+  LIMBURG
+  NOORD_BRABANT
+  NOORD_HOLLAND
+  OVERIJSSEL
+  ZUID_HOLLAND
+  UTRECHT
+  ZEELAND
+}
+
+enum ProductQualification {
+  A
+  B
+  AX
+  M
+  VZW
+}
+
+enum ProductStatus {
+  AVAILABLE
+  IN_AUCTION
+  QUEUED
+  SOLD
+  UNSOLD
+  CANCELLED
+  DELETED
+}
+
+model Product {
+  id              String               @id @default(auto()) @map("_id") @db.ObjectId
+  sellerUserId    String               @db.ObjectId
+  seller          Seller               @relation(fields: [sellerUserId], references: [userId])
+  ubnNumber       String
+  inrNumber       String               @unique
+  birthDate       DateTime
+  gender          Gender
+  breed           String
+  qualification   ProductQualification
+  minPrice        Float                @default(0)
+  estimatedWeight Float
+  unit            String
+  province        Province
+  countryCode     String
+  images          String[]
+  status          ProductStatus        @default(AVAILABLE)
+  auctionId       String?              @db.ObjectId
+  auction         Auction?             @relation(fields: [auctionId], references: [id])
+  finalWeight     Float?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  ratings         ProductRating[]
+  auctionItem     AuctionItem?
+  order           Order[]
+}
+
+model ProductRating {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  productId   String   @db.ObjectId
+  product     Product  @relation(fields: [productId], references: [id])
+  buyerUserId String   @db.ObjectId
+  buyer       Buyer    @relation(fields: [buyerUserId], references: [userId])
+  rating      Int      @default(0) // 0-10
+  comment     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum AuctionStatus {
+  SCHEDULED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+model Auction {
+  id                      String        @id @default(auto()) @map("_id") @db.ObjectId
+  title                   String
+  description             String
+  startTime               DateTime
+  endTime                 DateTime
+  auctionCategory         Gender
+  operationalCost         Int // in cents
+  decrementInterval       Int // in seconds
+  decrementPrice          Int // in cents
+  initialPrice            Int // in cents
+  additionalPrice         Int // in cents
+  intervalBetweenProducts Int // in seconds
+  intervalBetweenSections Int // in seconds
+  status                  AuctionStatus @default(SCHEDULED)
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+  products                Product[]
+  auctionItems            AuctionItem[]
+  orders                  Order[]
+}
+
+enum AuctionItemStatus {
+  PENDING
+  ACTIVE
+  SOLD
+  UNSOLD
+  CANCELLED
+}
+
+model AuctionItem {
+  id                  String            @id @default(auto()) @map("_id") @db.ObjectId
+  auctionId           String            @db.ObjectId
+  auction             Auction           @relation(fields: [auctionId], references: [id])
+  productId           String            @unique @db.ObjectId
+  product             Product           @relation(fields: [productId], references: [id])
+  startingPrice       Float // minPrice + operationalCost/100 + initialPrice/100 + (additionalPrice||0)/100
+  status              AuctionItemStatus @default(PENDING)
+  roundNumber         Int               @default(0)
+  finalPrice          Float? // startingPrice - (decrementPrice * round_number)/100
+  winningBidderUserId String?           @db.ObjectId
+  buyer               Buyer?            @relation(fields: [winningBidderUserId], references: [userId])
+  winningBidTime      DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  biddings            Bidding[]
+
+  @@unique([productId, auctionId])
+}
+
+model Bidding {
+  id            String      @id @default(auto()) @map("_id") @db.ObjectId
+  auctionItemId String      @db.ObjectId
+  auctionItem   AuctionItem @relation(fields: [auctionItemId], references: [id])
+  round_number  Int         @default(0)
+  currentPrice  Float // startingPrice - (decrementPrice * round_number)/100
+  bidTime       DateTime
+  bidderUserId  String      @db.ObjectId
+  buyer         Buyer       @relation(fields: [bidderUserId], references: [userId])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+enum OrderStatus {
+  ORDER_PLACED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum DeliveryStatus {
+  PENDING
+  IN_TRANSIT
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  DIRECT_DEBIT
+  BANK_TRANSFER
+  CASH_ON_DELIVERY
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model Order {
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  buyerUserId     String         @db.ObjectId
+  buyer           Buyer          @relation(fields: [buyerUserId], references: [userId])
+  productID       String         @db.ObjectId
+  product         Product        @relation(fields: [productID], references: [id])
+  auctionId       String         @db.ObjectId
+  auction         Auction        @relation(fields: [auctionId], references: [id])
+  status          OrderStatus    @default(ORDER_PLACED)
+  totalAmount     Float
+  deliveryDate    DateTime
+  deliveryAddress String
+  deliveryCost    Float
+  deliveryStatus  DeliveryStatus @default(PENDING)
+  paymentMethod   PaymentMethod  @default(BANK_TRANSFER)
+  paymentStatus   PaymentStatus  @default(PENDING)
+  paymentDate     DateTime?
+  refundDate      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model Breed {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String   @unique
+  description String
+  images      String[]
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Counter {
+  id    String @id @default(auto()) @map("_id") @db.ObjectId
+  name  String @unique
+  value Int    @default(0)
+}
+
+enum FileType {
+  IMAGE
+  PDF
+  CSV
+}
+
+model File {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  fileName  String
+  fileType  FileType
+  url       String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,32 @@
+{
+  "name": "auction-distributor",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node dist/server.js",
+    "build": "tsc --build",
+    "dev": "dotenvx run -- tsc-watch --onSuccess \"node dist/server.js\""
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.9.3",
+    "pino-pretty": "^13.0.0",
+    "prisma": "^5.22.0",
+    "tsc-watch": "^6.2.1",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@clerk/clerk-sdk-node": "^5.0.69",
+    "@dotenvx/dotenvx": "^1.25.1",
+    "@prisma/client": "^5.22.0",
+    "@types/ioredis": "4.28.10",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "ioredis": "5.4.1",
+    "node-schedule": "^2.1.1",
+    "pino": "^9.5.0",
+    "socket.io": "^4.8.1",
+    "ts-node-dev": "^2.0.0"
+  }
+}
