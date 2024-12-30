@@ -11,6 +11,10 @@ export class RedisCacheService {
   
   }
 
+  getClient(): Redis {
+    return this.redis;
+  }
+
   /**
    * Sets a value in Redis.
    * Automatically serializes objects to JSON.
