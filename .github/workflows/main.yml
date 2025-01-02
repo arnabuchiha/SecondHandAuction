@@ -60,10 +60,10 @@ jobs:
           acrUsername: ${{ secrets.ACR_USERNAME }}
           acrPassword: ${{ secrets.ACR_PASSWORD }}
           resourceGroup: ${{ env.RESOURCE_GROUP }}
-          environment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
+          containerAppEnvironment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
           containerAppName: auction-distributor
           imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/auction-distributor:${{ github.sha }}
-          containerPort: 8010
+          targetPort: 8010
           ingress: external
           cpu: 0.25
           memory: 0.5Gi
@@ -75,10 +75,10 @@ jobs:
           acrUsername: ${{ secrets.ACR_USERNAME }}
           acrPassword: ${{ secrets.ACR_PASSWORD }}
           resourceGroup: ${{ env.RESOURCE_GROUP }}
-          environment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
+          containerAppEnvironment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
           containerAppName: auction-processor
           imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/auction-processor:${{ github.sha }}
-          containerPort: 8006
+          targetPort: 8006
           ingress: external
           cpu: 0.5
           memory: 1.0Gi
