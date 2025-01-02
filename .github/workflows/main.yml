@@ -37,13 +37,13 @@ jobs:
           username: ${{ secrets.ACR_USERNAME }}
           password: ${{ secrets.ACR_PASSWORD }}
 
-      # Step 5: Build and push auction-distributer image
-      - name: Build and push auction-distributer image
+      # Step 5: Build and push auction-distributor image
+      - name: Build and push auction-distributor image
         uses: docker/build-push-action@v4
         with:
           context: ./apps/auction-distributor
           push: true
-          tags: ${{ env.ACR_NAME }}.azurecr.io/auction-distributer:latest
+          tags: ${{ env.ACR_NAME }}.azurecr.io/auction-distributor:latest
 
       # Step 6: Build and push auction-processor image
       - name: Build and push auction-processor image
@@ -53,16 +53,16 @@ jobs:
           push: true
           tags: ${{ env.ACR_NAME }}.azurecr.io/auction-processor:latest
 
-      # Step 7: Deploy auction-distributer to Azure Container Apps
-      - name: Deploy auction-distributer
+      # Step 7: Deploy auction-distributor to Azure Container Apps
+      - name: Deploy auction-distributor
         uses: Azure/container-apps-deploy-action@v2
         with:
           acrUsername: ${{ secrets.ACR_USERNAME }}
           acrPassword: ${{ secrets.ACR_PASSWORD }}
           resourceGroup: ${{ env.RESOURCE_GROUP }}
           environment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
-          containerAppName: auction-distributer
-          imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/auction-distributer:latest
+          containerAppName: auction-distributor
+          imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/auction-distributor:latest
           containerPort: 8010
           ingress: external
           cpu: 0.25
