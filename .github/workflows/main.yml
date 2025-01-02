@@ -43,7 +43,7 @@ jobs:
         with:
           context: ./apps/auction-distributor
           push: true
-          tags: ${{ env.ACR_NAME }}.azurecr.io/auction-distributor:latest
+          tags: ${{ env.ACR_NAME }}.azurecr.io/auction-distributor:${{ github.sha }}
 
       # Step 6: Build and push auction-processor image
       - name: Build and push auction-processor image
@@ -51,7 +51,7 @@ jobs:
         with:
           context: ./apps/auction-processor
           push: true
-          tags: ${{ env.ACR_NAME }}.azurecr.io/auction-processor:latest
+          tags: ${{ env.ACR_NAME }}.azurecr.io/auction-processor:${{ github.sha }}
 
       # Step 7: Deploy auction-distributor to Azure Container Apps
       - name: Deploy auction-distributor
@@ -62,7 +62,7 @@ jobs:
           resourceGroup: ${{ env.RESOURCE_GROUP }}
           environment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
           containerAppName: auction-distributor
-          imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/auction-distributor:latest
+          imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/auction-distributor:${{ github.sha }}
           containerPort: 8010
           ingress: external
           cpu: 0.25
@@ -77,7 +77,7 @@ jobs:
           resourceGroup: ${{ env.RESOURCE_GROUP }}
           environment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
           containerAppName: auction-processor
-          imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/auction-processor:latest
+          imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/auction-processor:${{ github.sha }}
           containerPort: 8006
           ingress: external
           cpu: 0.5
