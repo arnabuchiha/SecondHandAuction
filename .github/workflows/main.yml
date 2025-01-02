@@ -57,6 +57,8 @@ jobs:
       - name: Deploy auction-distributer
         uses: Azure/container-apps-deploy-action@v2
         with:
+          acrUsername: ${{ secrets.ACR_USERNAME }}
+          acrPassword: ${{ secrets.ACR_PASSWORD }}
           resourceGroup: ${{ env.RESOURCE_GROUP }}
           environment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
           containerAppName: auction-distributer
@@ -70,6 +72,8 @@ jobs:
       - name: Deploy auction-processor
         uses: Azure/container-apps-deploy-action@v2
         with:
+          acrUsername: ${{ secrets.ACR_USERNAME }}
+          acrPassword: ${{ secrets.ACR_PASSWORD }}
           resourceGroup: ${{ env.RESOURCE_GROUP }}
           environment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
           containerAppName: auction-processor
