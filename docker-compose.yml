@@ -1,0 +1,41 @@
+version: "3"
+
+services:
+  auction-distributer:
+    container_name: auction-distributor
+    build:
+      context: ./apps/auction-distributor/.
+    restart: always
+    ports:
+      - 8010:8010
+    env_file:
+      - ./apps/auction-distributor/.env
+    networks:
+      - app_network
+  auction-processor:
+    container_name: auction-processor
+    build:
+      context: ./apps/auction-processor/.
+    restart: always
+    ports:
+      - 8001:8001
+    env_file:
+      - ./apps/auction-processor/.env
+    networks:
+      - app_network
+  # api:
+  #   container_name: api
+  #   build:
+  #     context: .
+  #     dockerfile: ./apps/api/Dockerfile
+  #   restart: always
+  #   ports:
+  #     - 3001:3001
+  #   networks:
+  #     - app_network
+
+# Define a network, which allows containers to communicate
+# with each other, by using their container name as a hostname
+networks:
+  app_network:
+    external: true

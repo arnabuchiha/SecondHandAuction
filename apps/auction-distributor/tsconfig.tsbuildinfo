@@ -1,0 +1,23 @@
+{
+  "root": [
+    "./src/app.ts",
+    "./src/server.ts",
+    "./src/config/prisma.ts",
+    "./src/config/redis.ts",
+    "./src/controller/auctionController.ts",
+    "./src/middleware/clerkAuth.ts",
+    "./src/routes/auctionRoute.ts",
+    "./src/routes/sseRoutes.ts",
+    "./src/services/AuctionService.ts",
+    "./src/services/Logger.ts",
+    "./src/services/RedisCacheService.ts",
+    "./src/services/RedisPubSubService.ts",
+    "./src/services/SSEService.ts",
+    "./src/services/socket.ts",
+    "./src/types/AuctionEvents.ts",
+    "./src/types/auctionTypes.ts",
+    "./src/types/interfaceTypes.ts",
+    "./src/utils/AuctionEventUtil.ts"
+  ],
+  "version": "5.7.2"
+}

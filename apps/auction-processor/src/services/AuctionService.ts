@@ -102,6 +102,7 @@ class AuctionService {
       results.forEach((auctionItems) => {
         sortedAuctions.push(
           ...auctionItems.map((auctionItem) => {
+            //TODO Needs review
             auctionItem.status = AuctionItemStatus.PENDING;
             return auctionItem;
           }),
