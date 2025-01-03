@@ -1,14 +1,21 @@
 import Redis from "ioredis";
-require('dotenv').config();
+require("dotenv").config();
 export class RedisCacheService {
   private redis: Redis;
 
   constructor() {
+    const redisURI = `rediss://${process.env.REDIS_USERNAME}:${process.env.REDIS_PASSWORD}@${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
 
-    const redisURI = `redis://${process.env.REDIS_USERNAME}:${process.env.REDIS_PASSWORD}@${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
+    this.redis = new Redis(redisURI, {
+      maxRetriesPerRequest: null,
+      tls: {
+        rejectUnauthorized: false,
+      },
+    });
+  }
 
-    this.redis = new Redis(redisURI);
-  
+  getClient(): Redis {
+    return this.redis;
   }
 
   /**
@@ -65,7 +72,10 @@ export class RedisCacheService {
 
       return result;
     } catch (error) {
-      console.error(`Error retrieving nested data for key ${key} at path ${path}:`, error);
+      console.error(
+        `Error retrieving nested data for key ${key} at path ${path}:`,
+        error,
+      );
       throw error;
     }
   }
@@ -91,7 +101,9 @@ export class RedisCacheService {
       for (let i = 0; i < keys.length - 1; i++) {
         const key = keys[i];
         if (!current[key]) {
-          throw new Error(`Path ${keys.slice(0, i + 1).join(".")} does not exist.`);
+          throw new Error(
+            `Path ${keys.slice(0, i + 1).join(".")} does not exist.`,
+          );
         }
         current = current[key];
       }
@@ -99,9 +111,14 @@ export class RedisCacheService {
       current[keys[keys.length - 1]] = newValue;
 
       await this.set(key, data);
-      console.log(`Successfully updated nested value for key ${key} at path ${path}`);
+      console.log(
+        `Successfully updated nested value for key ${key} at path ${path}`,
+      );
     } catch (error) {
-      console.error(`Error updating nested data for key ${key} at path ${path}:`, error);
+      console.error(
+        `Error updating nested data for key ${key} at path ${path}:`,
+        error,
+      );
       throw error;
     }
   }

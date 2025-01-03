@@ -2,7 +2,7 @@ version: "3"
 
 services:
   auction-distributer:
-    container_name: auction-distributer
+    container_name: auction-distributor
     build:
       context: ./apps/auction-distributor/.
     restart: always

@@ -5,6 +5,9 @@ import AuctionService from "./AuctionService";
 import { RedisPubSubService } from "./RedisPubSubService";
 import { logger } from "./Logger";
 import { CurrentAuctionMeta } from "../types/interfaceTypes";
+import { ClerkExpressRequireAuth } from "@clerk/clerk-sdk-node";
+import { clerkAuthSocketMiddleware, roleMiddleware } from "../middleware/socketClerkAuth";
+import { UserRole } from "@prisma/client";
 require("dotenv").config();
 
 class SocketService {
@@ -23,6 +26,9 @@ class SocketService {
         origin: "*",
       },
     });
+
+
+
     this.redisPubSubService = new RedisPubSubService(this._io);
 
     this.redisPubSubService.initSubscription();
@@ -33,8 +39,10 @@ class SocketService {
    */
   public initListeners() {
     logger.info("Initializing socket event listeners...");
-
-    this._io.on("connect", (socket) => {
+    this._io.use(clerkAuthSocketMiddleware);
+    
+    this._io.on("connect", (socket:any) => {
+      console.log('new client',socket.data.user);
       logger.info(`New client connected: ${socket.id}`);
       this.setupSocketHandlers(socket);
     });
