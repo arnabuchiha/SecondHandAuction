@@ -46,13 +46,13 @@ kind: Service
 metadata:
   name: auction-distributor-service
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: auction-distributor
   ports:
     - port: 8010
       targetPort: 8010
-
+  sessionAffinity: ClientIP
 ---
 ########################################
 # Auction-Processor Deployment
@@ -79,7 +79,7 @@ spec:
           image: myauctionregistry.azurecr.io/auction-processor:latest
           imagePullPolicy: Always
           ports:
-            - containerPort: 8001
+            - containerPort: 8006
           envFrom:
             - secretRef:
                 name: my-auction-processor-secrets
@@ -93,9 +93,9 @@ kind: Service
 metadata:
   name: auction-processor-service
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: auction-processor
   ports:
-    - port: 8001
-      targetPort: 8001
+    - port: 8006
+      targetPort: 8006

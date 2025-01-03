@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-auction-ingress
+spec:
+  ingressClassName: "nginx"
+  tls:
+    - secretName: my-tls-secret
+  rules:
+    - http:
+        paths:
+          - path: /distributor
+            pathType: Prefix
+            backend:
+              service:
+                name: auction-distributor-service
+                port:
+                  number: 8010
+          - path: /processor
+            pathType: Prefix
+            backend:
+              service:
+                name: auction-processor-service
+                port:
+                  number: 8006
