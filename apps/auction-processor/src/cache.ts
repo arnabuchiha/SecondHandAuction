@@ -142,5 +142,15 @@ export const currentAuctionMeta = {
   productSection: "",
 };
 
-export const sub = new Redis(redisURI);
-export const pub = new Redis(redisURI);
+export const sub = new Redis(redisURI, {
+  maxRetriesPerRequest: null,
+  tls: {
+    rejectUnauthorized: false,
+  },
+});
+export const pub = new Redis(redisURI, {
+  maxRetriesPerRequest: null,
+  tls: {
+    rejectUnauthorized: false,
+  },
+});
