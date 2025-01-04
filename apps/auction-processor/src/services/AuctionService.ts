@@ -189,7 +189,8 @@ class AuctionService {
    * @param auctionItemId
    * @param winningBidderUserId
    */
-  markAuctionItemSold = async (
+  markAuctionItemSoldAndPlaceOrder = async (
+    auctionId:string,
     auctionItemId: string,
     winningBidderUserId: string,
   ) => {
@@ -202,7 +203,7 @@ class AuctionService {
       await this.orderService.placeOrder(
         winningBidderUserId,
         auctionItem,
-        auctionItemId,
+        auctionId,
       );
       const updatedAuctionItem = await prisma.auctionItem.update({
         where: {
@@ -213,6 +214,7 @@ class AuctionService {
           winningBidderUserId: winningBidderUserId,
           status: AuctionItemStatus.SOLD,
         },
+        include:{product:true}
       });
       await this.cacheService.set("auctionItem:" + auctionItemId, updatedAuctionItem);
     } catch (err) {

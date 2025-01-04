@@ -328,11 +328,11 @@ export class AuctionEngine {
   ): Promise<boolean> {
     try {
       logger.debug(`Marking listing at index ${itemIndex} as SOLD.`);
-      const { userId, socketId, listingId, price } = bidderMeta;
+      const { userId, socketId, listingId, price,auctionId } = bidderMeta;
       this.clearExistingInterval(roomId);
 
       // Store the updated state back into the cache (if needed)
-      await this.auctionService.markAuctionItemSold(auctionItemId, userId);
+      await this.auctionService.markAuctionItemSoldAndPlaceOrder(auctionId,auctionItemId, userId);
 
       // Update the database with the new status
       await this.auctionService.updateAuctionItemStatus(
