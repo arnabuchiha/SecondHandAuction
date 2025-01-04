@@ -1,0 +1,84 @@
+name: Deploy to Azure Container Apps
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  RESOURCE_GROUP: rg-we-awm-01
+  REGION: northeurope
+  ACR_NAME: myauctionregistry
+  CONTAINERAPPS_ENVIRONMENT: managedEnvironment-rgweawm01-a6e5
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # Step 1: Checkout the repository
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # Step 2: Log in to Azure
+      - name: Log in to Azure
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      # Step 3: Set up Docker Buildx
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      # Step 4: Log in to Azure Container Registry
+      - name: Log in to Azure Container Registry
+        uses: docker/login-action@v2
+        with:
+          registry: ${{ env.ACR_NAME }}.azurecr.io
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      # Step 5: Build and push auction-distributor image
+      - name: Build and push auction-distributor image
+        uses: docker/build-push-action@v4
+        with:
+          context: ./apps/auction-distributor
+          push: true
+          tags: ${{ env.ACR_NAME }}.azurecr.io/auction-distributor:${{ github.sha }}
+
+      # Step 6: Build and push auction-processor image
+      - name: Build and push auction-processor image
+        uses: docker/build-push-action@v4
+        with:
+          context: ./apps/auction-processor
+          push: true
+          tags: ${{ env.ACR_NAME }}.azurecr.io/auction-processor:${{ github.sha }}
+
+      # Step 7: Deploy auction-distributor to Azure Container Apps
+      - name: Deploy auction-distributor
+        uses: Azure/container-apps-deploy-action@v2
+        with:
+          acrUsername: ${{ secrets.ACR_USERNAME }}
+          acrPassword: ${{ secrets.ACR_PASSWORD }}
+          resourceGroup: ${{ env.RESOURCE_GROUP }}
+          containerAppEnvironment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
+          containerAppName: auction-distributor
+          imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/auction-distributor:${{ github.sha }}
+          targetPort: 8010
+          ingress: external
+          cpu: 0.25
+          memory: 0.5Gi
+
+      # Step 8: Deploy auction-processor to Azure Container Apps
+      - name: Deploy auction-processor
+        uses: Azure/container-apps-deploy-action@v2
+        with:
+          acrUsername: ${{ secrets.ACR_USERNAME }}
+          acrPassword: ${{ secrets.ACR_PASSWORD }}
+          resourceGroup: ${{ env.RESOURCE_GROUP }}
+          containerAppEnvironment: ${{ env.CONTAINERAPPS_ENVIRONMENT }}
+          containerAppName: auction-processor
+          imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/auction-processor:${{ github.sha }}
+          targetPort: 8006
+          ingress: external
+          cpu: 0.5
+          memory: 1.0Gi
