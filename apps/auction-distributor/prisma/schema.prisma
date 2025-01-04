@@ -84,6 +84,7 @@ model Seller {
   userStatus         UserStatus     @default(PENDING)
   language           Language       @default(NL)
   products           Product[]
+  avgRating          Float?         @default(0.0)
   ratings            SellerRating[]
 }
 
@@ -93,6 +94,8 @@ model SellerRating {
   seller       Seller   @relation(fields: [sellerUserId], references: [userId])
   buyerUserId  String   @db.ObjectId
   buyer        Buyer    @relation(fields: [buyerUserId], references: [userId])
+  orderId      String   @unique @db.ObjectId
+  order        Order    @relation(fields: [orderId], references: [id])
   rating       Int      @default(0) // 0-10
   comment      String?
   createdAt    DateTime @default(now())
@@ -325,6 +328,7 @@ model Order {
   refundDate      DateTime?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
+  sellerRating    SellerRating?
 }
 
 model Breed {
