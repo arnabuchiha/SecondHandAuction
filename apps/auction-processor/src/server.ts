@@ -45,21 +45,31 @@ class AuctionProcessor {
     }
   }
   private initializeRoutes() {
-    router.get("/start", async (req: Request, res: Response) => {
+    router.get("/start", async (req: any, res: any) => {
       console.log("started auction!!");
       try {
+        let  auctionId  = req.query.auctionId;
+        if (typeof auctionId !== "string") {
+          return res.status(400).json({
+            message: "Invalid or missing 'auctionId'. It must be a string.",
+          });
+        }
+        
+        // console.log('xoxo',req.query.auctionId);
+        // if(!auctionId) auctionId = "67567eccd87723c5f85fdad8";
+        
         const cronjobEmulator = new CronJobEmulator();
         let status = await cronjobEmulator.setAuctionDataForDay(
-          "67567eccd87723c5f85fdad8",
+          auctionId,
         );
 
         await this.auctionService.updateAuctionItemsInCache(
-          "67567eccd87723c5f85fdad8",
+          auctionId,
         );
 
         await this.auctionEngine.startAuctionInRoom(
-          "67567eccd87723c5f85fdad8",
-          "67567eccd87723c5f85fdad8",
+          auctionId,
+          auctionId,
         );
 
         res.status(200).json({
