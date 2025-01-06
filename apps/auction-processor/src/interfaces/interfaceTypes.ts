@@ -63,6 +63,7 @@ export interface AuctionMeta {
   status: string; // Assuming status can be one of these values
   roundNumber: number;
   productSection: string;
+  sellerRating:number;
 }
 
 export interface Listing {

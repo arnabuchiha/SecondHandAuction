@@ -7,13 +7,14 @@ import router from "./routes/auctionRoute";
 import { Request, Response } from "express";
 import { RedisCacheService } from "./services/RedisCacheService";
 import AuctionService from "./services/AuctionService";
+import { AuctionMetadataService } from "./services/AuctionMetadataService";
 
 class AuctionProcessor {
   private server: http.Server;
   private readonly redisCacheService: RedisCacheService;
   private readonly auctionService: AuctionService;
   private auctionEngine: AuctionEngine;
-
+  private auctionMetadataService: AuctionMetadataService;
   constructor() {
     this.server = http.createServer(app);
     this.redisCacheService = new RedisCacheService();
@@ -22,17 +23,15 @@ class AuctionProcessor {
       this.redisCacheService,
       this.auctionService,
     );
+    this.auctionMetadataService = new AuctionMetadataService(
+      this.redisCacheService,
+    );
 
     this.initializeRoutes();
   }
   public async init() {
     try {
       logger.info("Starting server initialization...");
-      const cronjobEmulator = new CronJobEmulator();
-      const status = await cronjobEmulator.setAuctionDataForDay(
-        "67567eccd87723c5f85fdad8",
-      );
-      logger.info(`Data entered into Redis: ${status}`);
 
       this.server.listen(process.env.PORT, () => {
         logger.info(`HTTP Server started on PORT ${process.env.PORT}`);
@@ -45,22 +44,19 @@ class AuctionProcessor {
     }
   }
   private initializeRoutes() {
-    router.get("/start", async (req: Request, res: Response) => {
+    router.get("/start", async (req: any, res: any) => {
       console.log("started auction!!");
       try {
-        const cronjobEmulator = new CronJobEmulator();
-        let status = await cronjobEmulator.setAuctionDataForDay(
-          "67567eccd87723c5f85fdad8",
-        );
+        let auctionId = req.query.auctionId;
+        if (typeof auctionId !== "string") {
+          return res.status(400).json({
+            message: "Invalid or missing 'auctionId'. It must be a string.",
+          });
+        }
 
-        await this.auctionService.updateAuctionItemsInCache(
-          "67567eccd87723c5f85fdad8",
-        );
-
-        await this.auctionEngine.startAuctionInRoom(
-          "67567eccd87723c5f85fdad8",
-          "67567eccd87723c5f85fdad8",
-        );
+        await this.auctionService.updateAuctionItemsInCache(auctionId);
+        await this.auctionMetadataService.insertAuctionMetaForDay(auctionId);
+        await this.auctionEngine.startAuctionInRoom(auctionId, auctionId);
 
         res.status(200).json({
           message: "Auction started successfully.",

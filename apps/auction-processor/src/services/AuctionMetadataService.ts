@@ -4,6 +4,7 @@ import {
   Listing,
   AuctionCache,
 } from "../interfaces/interfaceTypes";
+import { currentAuctionMeta } from "../cache";
 
 export class AuctionMetadataService {
   constructor(private cacheService: RedisCacheService) {}
@@ -14,6 +15,21 @@ export class AuctionMetadataService {
       `currentAuctionMeta:${roomId}`,
     );
   }
+
+  public async insertAuctionMetaForDay(auctionId: string) {
+    try {
+      await this.cacheService.set(
+        `currentAuctionMeta:${auctionId}`,
+        currentAuctionMeta,
+      );
+
+      return true;
+    } catch (err) {
+      console.error(err);
+      return false;
+    }
+  }
+
   updateAuctionMeta = async (auctionMeta: AuctionMeta) => {
     await this.cacheService.set(
       `currentAuctionMeta:${auctionMeta.auctionId}`,

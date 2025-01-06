@@ -7,7 +7,7 @@ import {
 import prisma from "../config/prisma";
 import { logger } from "./Logger";
 import { RedisCacheService } from "./RedisCacheService";
-import { AuctionMeta } from "../interfaces/interfaceTypes";
+import { AuctionMeta, BidderMeta } from "../interfaces/interfaceTypes";
 import { AuctionItemWithDetails } from "../types/auctionTypes";
 import { UTCDate } from "@date-fns/utc";
 import OrderService from "./OrderService";
@@ -76,7 +76,7 @@ class AuctionService {
    * @param auctionId
    */
   updateAuctionItemsInCache = async (auctionId: string) => {
-    const sortedAuctions: any[] = [];
+    const sortedAuctions: AuctionItemWithDetails[] = [];
 
     try {
       await this.updateAuctionInCache(auctionId);
@@ -186,12 +186,16 @@ class AuctionService {
 
   /**
    * Mark AuctionItem sold in both cache and DB
+   * @param auctionId
    * @param auctionItemId
    * @param winningBidderUserId
+   * @param bidderMeta
    */
-  markAuctionItemSold = async (
+  markAuctionItemSoldAndPlaceOrder = async (
+    auctionId: string,
     auctionItemId: string,
     winningBidderUserId: string,
+    bidderMeta: BidderMeta,
   ) => {
     try {
       const auctionItem = await this.getAuctionItem(auctionItemId);
@@ -202,7 +206,8 @@ class AuctionService {
       await this.orderService.placeOrder(
         winningBidderUserId,
         auctionItem,
-        auctionItemId,
+        auctionId,
+        bidderMeta,
       );
       const updatedAuctionItem = await prisma.auctionItem.update({
         where: {
@@ -212,9 +217,14 @@ class AuctionService {
           winningBidTime: new UTCDate(),
           winningBidderUserId: winningBidderUserId,
           status: AuctionItemStatus.SOLD,
+          finalPrice: bidderMeta.price * auctionItem.product.estimatedWeight,
         },
+        include: { product: true },
       });
-      await this.cacheService.set("auctionItem:" + auctionItemId, updatedAuctionItem);
+      await this.cacheService.set(
+        "auctionItem:" + auctionItemId,
+        updatedAuctionItem,
+      );
     } catch (err) {
       logger.error("Error updating auction item:" + err);
       return;

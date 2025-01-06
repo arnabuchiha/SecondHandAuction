@@ -1,4 +1,5 @@
 import Redis from "ioredis";
+import { AuctionMeta } from "./interfaces/interfaceTypes";
 require("dotenv").config();
 export const auctionCache = [
   {
@@ -125,7 +126,7 @@ export const auctionListings = [
   },
 ];
 
-export const currentAuctionMeta = {
+export const currentAuctionMeta:AuctionMeta = {
   activeIndex: -1,
   maxIndex: 2,
   listingId: "101",
@@ -140,6 +141,7 @@ export const currentAuctionMeta = {
   status: "AVAILABLE",
   roundNumber: 0,
   productSection: "",
+  sellerRating:0
 };
 
 export const sub = new Redis(redisURI, {

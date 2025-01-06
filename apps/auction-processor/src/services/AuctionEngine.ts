@@ -13,6 +13,7 @@ import { AuctionItemWithDetails } from "../types/auctionTypes";
 import { Auction, AuctionItemStatus } from "@prisma/client";
 import Redis from "ioredis";
 import Redlock from "redlock";
+import SellerService from "./SellerService";
 
 interface DelayOptions {
   intervalBetweenProducts: number;
@@ -37,13 +38,16 @@ export class AuctionEngine {
   private readonly redisClientInstance: Redis;
   private readonly auctionMetadataService: AuctionMetadataService;
   private readonly intervalCache: Record<string, NodeJS.Timeout>;
-  private readonly redlock:Redlock;
+  private readonly redlock: Redlock;
+  private readonly sellerServiceInstance: SellerService;
 
   constructor(
     private readonly redisCacheService: RedisCacheService,
     private auctionService: AuctionService,
   ) {
     logger.info("Initializing Auction Server...");
+
+    this.sellerServiceInstance = new SellerService();
 
     // Set up services
     this.auctionMetadataService = new AuctionMetadataService(
@@ -58,13 +62,13 @@ export class AuctionEngine {
     this.redisEventHandler.attachListeners();
 
     this.redisClientInstance = this.redisCacheService.getClient();
-    this.redlock = new Redlock([this.redisClientInstance],{
+    this.redlock = new Redlock([this.redisClientInstance], {
       driftFactor: 0.01,
       retryCount: 3,
       retryDelay: 1000,
       retryJitter: 200,
-      automaticExtensionThreshold: 500
-  });
+      automaticExtensionThreshold: 500,
+    });
 
     // Cache to store intervals per room (to handle price decrement intervals)
     this.intervalCache = {};
@@ -107,208 +111,106 @@ export class AuctionEngine {
     }
   }
 
-  /**
-   * Handle a "place bid" event from a client.
-   * Steps:
-   * 1. Validate the bid against the current auction state (correct listing, etc.).
-   * 2. If valid and listing is available, mark listing as SOLD and notify users.
-   * 3. Move on to the next product after the specified delay.
-   *
-   * @param roomId - The ID of the room where the auction is held.
-   * @param bidderMeta - Metadata about the bidder (userId, listingId, price, etc.).
-   */
-  // private handlePlaceBid = async (roomId: string, bidderMeta: BidderMeta) => {
-  //   try {
-  //     logger.debug(
-  //       `Handling place bid in room ${roomId} with meta: ${JSON.stringify(bidderMeta)}`,
-  //     );
-
-  //     const { userId, socketId, listingId, price, auctionId } = bidderMeta;
-
-  //     // Fetch all auction listings to find the one being bid on
-  //     const auctionListings =
-  //       await this.auctionService.getAuctionItems(auctionId);
-  //     if (!auctionListings) {
-  //       logger.warn(`No listings found for auctionId ${auctionId}`);
-  //       return;
-  //     }
-
-  //     // Find the exact listing that the user is trying to bid on
-  //     const auctionListingForBid = auctionListings.find(
-  //       (item) => item.id === listingId,
-  //     );
-  //     if (!auctionListingForBid) {
-  //       logger.warn(`Listing ${listingId} not found in auction ${auctionId}`);
-  //       return;
-  //     }
-
-  //     // Fetch auction-level data to get intervals, decrement prices, etc.
-  //     const auctionData =
-  //       await this.auctionService.getAuctionInfoById(auctionId);
-  //     if (!auctionData) {
-  //       logger.warn(`No auction data found for auctionId ${auctionId}`);
-  //       return;
-  //     }
-
-  //     // Determine the index of the listing in the array of all items
-  //     const itemIndex = auctionListings.findIndex(
-  //       (item) => item.id === listingId,
-  //     );
-  //     if (itemIndex === -1) {
-  //       logger.warn(
-  //         `Listing ${listingId} index not found in auction ${auctionId}`,
-  //       );
-  //       return;
-  //     }
-
-  //     // Get the current auction meta for this room to ensure that the bid is for the currently active listing
-  //     const auctionMeta =
-  //       await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
-  //     if (!auctionMeta) {
-  //       logger.warn(`No current auction meta found for room ${roomId}`);
-  //       return;
-  //     }
-  //     //added newly
-  //     if(auctionMeta.status!='AVAILABLE'){
-  //       logger.warn(`Item not found in available state for room ${roomId}`);
-  //       return;
-  //     }
-
-  //     // Check if the bidder is bidding on the currently active listing
-  //     if (
-  //       auctionMeta.listingId !== listingId ||
-  //       auctionMeta.auctionId !== auctionId
-  //     ) {
-  //       logger.warn(
-  //         `Bid for listing ${listingId} does not match current listing ${auctionMeta.listingId}`,
-  //       );
-  //       // Here you might want to notify the user that their bid is invalid (not the current item)
-  //       return;
-  //     }
-
-  //     // If valid, mark the current listing as SOLD and notify all users
-  //     const updateStatus = await this.markCurrentListingSoldAndNotifyUsers(
-  //       listingId,
-  //       itemIndex,
-  //       roomId,
-  //       bidderMeta,
-  //     );
-
-  //     // If successfully marked as sold, proceed to the next product after delays
-  //     //uncomment this 
-  //     if (updateStatus) {
-  //       await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
-  //         intervalBetweenProducts: auctionData.intervalBetweenProducts,
-  //         intervalBetweenSections: auctionData.intervalBetweenSections,
-  //       });
-  //     }
-  //   } catch (error) {
-  //     logger.error(`Error in handlePlaceBid: ${error}`);
-  //   }
-  // };
-
-  //Newly Created 
-
-
   private handlePlaceBid = async (roomId: string, bidderMeta: BidderMeta) => {
     const redisLockKey = `lock:auction:${bidderMeta.listingId}`;
     const lockDuration = 5000; // 5 seconds
 
     try {
-        logger.debug(
-            `Handling place bid in room ${roomId} with meta: ${JSON.stringify(bidderMeta)}`,
+      logger.debug(
+        `Handling place bid in room ${roomId} with meta: ${JSON.stringify(bidderMeta)}`,
+      );
+
+      // Create a resource with the lock key
+      const resource = redisLockKey;
+
+      await this.redlock.using([resource], lockDuration, async (signal) => {
+        const { userId, socketId, listingId, price, auctionId } = bidderMeta;
+
+        // Fetch all auction listings
+        const auctionListings =
+          await this.auctionService.getAuctionItems(auctionId);
+        if (!auctionListings) {
+          logger.warn(`No listings found for auctionId ${auctionId}`);
+          return;
+        }
+
+        // Find the specific listing being bid on
+        const auctionListingForBid = auctionListings.find(
+          (item) => item.id === listingId,
+        );
+        if (!auctionListingForBid) {
+          logger.warn(`Listing ${listingId} not found in auction ${auctionId}`);
+          return;
+        }
+
+        // Get auction data
+        const auctionData =
+          await this.auctionService.getAuctionInfoById(auctionId);
+        if (!auctionData) {
+          logger.warn(`No auction data found for auctionId ${auctionId}`);
+          return;
+        }
+
+        // Find item index
+        const itemIndex = auctionListings.findIndex(
+          (item) => item.id === listingId,
+        );
+        if (itemIndex === -1) {
+          logger.warn(
+            `Listing ${listingId} index not found in auction ${auctionId}`,
+          );
+          return;
+        }
+
+        // Get current auction meta
+        const auctionMeta =
+          await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+        if (!auctionMeta) {
+          logger.warn(`No current auction meta found for room ${roomId}`);
+          return;
+        }
+
+        // Check if item is available
+        if (auctionMeta.status !== "AVAILABLE") {
+          logger.warn(`Item not found in available state for room ${roomId}`);
+          return;
+        }
+
+        // Validate if bid is for current listing
+        if (
+          auctionMeta.listingId !== listingId ||
+          auctionMeta.auctionId !== auctionId
+        ) {
+          logger.warn(
+            `Bid for listing ${listingId} does not match current listing ${auctionMeta.listingId}`,
+          );
+          return;
+        }
+        /**
+         * Set current price in bidderMeta
+         */
+        bidderMeta.price = auctionMeta.currentPrice;
+        // Mark as sold and notify users
+        const updateStatus = await this.markCurrentListingSoldAndNotifyUsers(
+          listingId,
+          itemIndex,
+          roomId,
+          bidderMeta,
         );
 
-        // Create a resource with the lock key
-        const resource = redisLockKey;
-
-        await this.redlock.using([resource], lockDuration, async (signal) => {
-            const { userId, socketId, listingId, price, auctionId } = bidderMeta;
-
-            // Fetch all auction listings
-            const auctionListings = await this.auctionService.getAuctionItems(auctionId);
-            if (!auctionListings) {
-                logger.warn(`No listings found for auctionId ${auctionId}`);
-                return;
-            }
-
-            // Find the specific listing being bid on
-            const auctionListingForBid = auctionListings.find(
-                (item) => item.id === listingId,
-            );
-            if (!auctionListingForBid) {
-                logger.warn(`Listing ${listingId} not found in auction ${auctionId}`);
-                return;
-            }
-
-            // Get auction data
-            const auctionData = await this.auctionService.getAuctionInfoById(auctionId);
-            if (!auctionData) {
-                logger.warn(`No auction data found for auctionId ${auctionId}`);
-                return;
-            }
-
-            // Find item index
-            const itemIndex = auctionListings.findIndex(
-                (item) => item.id === listingId,
-            );
-            if (itemIndex === -1) {
-                logger.warn(
-                    `Listing ${listingId} index not found in auction ${auctionId}`,
-                );
-                return;
-            }
-
-            // Get current auction meta
-            const auctionMeta = await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
-            if (!auctionMeta) {
-                logger.warn(`No current auction meta found for room ${roomId}`);
-                return;
-            }
-
-            // Check if item is available
-            if (auctionMeta.status !== 'AVAILABLE') {
-                logger.warn(`Item not found in available state for room ${roomId}`);
-                return;
-            }
-
-            // Validate if bid is for current listing
-            if (
-                auctionMeta.listingId !== listingId ||
-                auctionMeta.auctionId !== auctionId
-            ) {
-                logger.warn(
-                    `Bid for listing ${listingId} does not match current listing ${auctionMeta.listingId}`,
-                );
-                return;
-            }
-
-            // Mark as sold and notify users
-            const updateStatus = await this.markCurrentListingSoldAndNotifyUsers(
-                listingId,
-                itemIndex,
-                roomId,
-                bidderMeta,
-            );
-
-            // Prepare next product if update successful
-            if (updateStatus) {
-                await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
-                    intervalBetweenProducts: auctionData.intervalBetweenProducts,
-                    intervalBetweenSections: auctionData.intervalBetweenSections,
-                });
-            }
-        });
-
+        // Prepare next product if update successful
+        if (updateStatus) {
+          await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
+            intervalBetweenProducts: auctionData.intervalBetweenProducts,
+            intervalBetweenSections: auctionData.intervalBetweenSections,
+          });
+        }
+      });
     } catch (error) {
-        logger.error(`Error in handlePlaceBid: ${error}`);
-        throw error;
+      logger.error(`Error in handlePlaceBid: ${error}`);
+      throw error;
     }
-};
-
-
-
-  
+  };
 
   /**
    * Marks the current listing as SOLD, updates the listing with the winning bidder information,
@@ -328,11 +230,16 @@ export class AuctionEngine {
   ): Promise<boolean> {
     try {
       logger.debug(`Marking listing at index ${itemIndex} as SOLD.`);
-      const { userId, socketId, listingId, price } = bidderMeta;
+      const { userId, socketId, listingId, price, auctionId } = bidderMeta;
       this.clearExistingInterval(roomId);
 
       // Store the updated state back into the cache (if needed)
-      await this.auctionService.markAuctionItemSold(auctionItemId, userId);
+      await this.auctionService.markAuctionItemSoldAndPlaceOrder(
+        auctionId,
+        auctionItemId,
+        userId,
+        bidderMeta,
+      );
 
       // Update the database with the new status
       await this.auctionService.updateAuctionItemStatus(
@@ -452,6 +359,9 @@ export class AuctionEngine {
         await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
 
       if (!previousAuctionMeta) {
+        // let insertStatus =
+        //   await this.auctionMetadataService.insertAuctionMetaForDay(roomId);
+        // console.log("insert Status ---->", insertStatus);
         logger.warn(
           `No previous auction meta found for room ${roomId}. Cannot proceed.`,
         );
@@ -486,6 +396,13 @@ export class AuctionEngine {
         return;
       }
 
+      const sellerUserId = activeAuctionItem.product.sellerUserId;
+      let sellerRating = 0;
+      if (sellerUserId) {
+        sellerRating =
+          await this.sellerServiceInstance.getSellerRating(sellerUserId);
+      }
+
       // Build new auction metadata for the next product
       const newAuctionMeta: AuctionMeta = {
         activeIndex: nextProductIndex,
@@ -502,6 +419,7 @@ export class AuctionEngine {
         roundNumber: 0,
         decrementInterval: auctionData.decrementInterval,
         productSection: activeAuctionItem.product.qualification || "CATEGORY1",
+        sellerRating: sellerRating,
       };
 
       // Store the new metadata in the cache
@@ -605,7 +523,7 @@ export class AuctionEngine {
             auctionId,
             auctionMetaLiveData.activeIndex,
           );
-          //uncomment this 
+          //uncomment this
           await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
             intervalBetweenProducts: auctionData.intervalBetweenProducts,
             intervalBetweenSections: auctionData.intervalBetweenSections,
@@ -647,38 +565,11 @@ export class AuctionEngine {
    */
   private clearExistingInterval(roomId: string) {
     if (this.intervalCache[roomId]) {
-      console.log('CLEAR INTERVAL RAN!');
+      console.log("CLEAR INTERVAL RAN!");
       clearInterval(this.intervalCache[roomId]);
     }
   }
-  /** Builds and stores the new auction metadata for the next product */
-  private buildNewAuctionMeta = async (
-    previousAuctionMeta: AuctionMeta,
-    activeAuctionItem: AuctionItemWithDetails,
-    auctionData: Auction,
-  ): Promise<AuctionMeta> => {
-    const newAuctionMeta: AuctionMeta = {
-      activeIndex: previousAuctionMeta.activeIndex + 1,
-      maxIndex:
-        (await this.auctionService.getAuctionItems(auctionData.id))?.length ??
-        0 - 1,
-      listingId: activeAuctionItem.id,
-      auctionId: auctionData.id,
-      listingLastRefreshed: Date.now(),
-      timeElapsed: 0,
-      originalPrice: activeAuctionItem.startingPrice,
-      currentPrice: activeAuctionItem.startingPrice,
-      decrementPrice: auctionData.decrementPrice,
-      minimumPrice: activeAuctionItem.product.minPrice,
-      status: "AVAILABLE",
-      roundNumber: 0,
-      decrementInterval: auctionData.decrementInterval,
-      productSection: activeAuctionItem.product.qualification || "CATEGORY1",
-    };
 
-    await this.auctionMetadataService.updateAuctionMeta(newAuctionMeta);
-    return newAuctionMeta;
-  };
   /**
    * Triggers the end of the auction for a specified room.
    * This will:

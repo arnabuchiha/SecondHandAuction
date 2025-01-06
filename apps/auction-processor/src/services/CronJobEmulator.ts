@@ -7,10 +7,12 @@ class CronJobEmulator {
     this.redisCacheService = new RedisCacheService();
   }
   //TODO: Needs review
-  public async setAuctionDataForDay(auctionId: string) {
+  public async setAuctionMetaForDay(auctionId: string) {
     try {
       // await this.redisCacheService.set('auctionData',auctionCache);
       // await this.redisCacheService.set('auctionListings',auctionListings);
+
+
 
       await this.redisCacheService.set(
         `currentAuctionMeta:${auctionId}`,

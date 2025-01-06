@@ -6,8 +6,12 @@ import { RedisPubSubService } from "./RedisPubSubService";
 import { logger } from "./Logger";
 import { CurrentAuctionMeta } from "../types/interfaceTypes";
 import { ClerkExpressRequireAuth } from "@clerk/clerk-sdk-node";
-import { clerkAuthSocketMiddleware, roleMiddleware } from "../middleware/socketClerkAuth";
+import {
+  clerkAuthSocketMiddleware,
+  roleMiddleware,
+} from "../middleware/socketClerkAuth";
 import { UserRole } from "@prisma/client";
+import prisma from "../config/prisma";
 require("dotenv").config();
 
 class SocketService {
@@ -27,8 +31,6 @@ class SocketService {
       },
     });
 
-
-
     this.redisPubSubService = new RedisPubSubService(this._io);
 
     this.redisPubSubService.initSubscription();
@@ -40,9 +42,9 @@ class SocketService {
   public initListeners() {
     logger.info("Initializing socket event listeners...");
     this._io.use(clerkAuthSocketMiddleware);
-    
-    this._io.on("connect", (socket:any) => {
-      console.log('new client',socket.data.user);
+
+    this._io.on("connect", (socket: any) => {
+      console.log("new client", socket.data.user);
       logger.info(`New client connected: ${socket.id}`);
       this.setupSocketHandlers(socket);
     });
@@ -59,9 +61,17 @@ class SocketService {
     });
 
     socket.on(`PLACE_BID`, async (bidderMeta: any) => {
+      const buyer = await prisma.buyer.findFirst({
+        where: {
+          user: {
+            clerkId: socket.data.user,
+          },
+        },
+      });
+      if (!buyer) return null;
       await this.redisPubSubService.publishBid(
         `${bidderMeta.auctionId}|PLACE_BID`,
-        JSON.stringify(bidderMeta),
+        JSON.stringify({ ...bidderMeta, userId: buyer.userId }),
       );
     });
   }
