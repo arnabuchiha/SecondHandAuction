@@ -7,13 +7,14 @@ import router from "./routes/auctionRoute";
 import { Request, Response } from "express";
 import { RedisCacheService } from "./services/RedisCacheService";
 import AuctionService from "./services/AuctionService";
+import { AuctionMetadataService } from "./services/AuctionMetadataService";
 
 class AuctionProcessor {
   private server: http.Server;
   private readonly redisCacheService: RedisCacheService;
   private readonly auctionService: AuctionService;
   private auctionEngine: AuctionEngine;
-
+  private auctionMetadataService: AuctionMetadataService;
   constructor() {
     this.server = http.createServer(app);
     this.redisCacheService = new RedisCacheService();
@@ -21,6 +22,9 @@ class AuctionProcessor {
     this.auctionEngine = new AuctionEngine(
       this.redisCacheService,
       this.auctionService,
+    );
+    this.auctionMetadataService = new AuctionMetadataService(
+      this.redisCacheService,
     );
 
     this.initializeRoutes();
@@ -43,23 +47,16 @@ class AuctionProcessor {
     router.get("/start", async (req: any, res: any) => {
       console.log("started auction!!");
       try {
-        let  auctionId  = req.query.auctionId;
+        let auctionId = req.query.auctionId;
         if (typeof auctionId !== "string") {
           return res.status(400).json({
             message: "Invalid or missing 'auctionId'. It must be a string.",
           });
         }
-        
-      
 
-        await this.auctionService.updateAuctionItemsInCache(
-          auctionId,
-        );
-
-        await this.auctionEngine.startAuctionInRoom(
-          auctionId,
-          auctionId,
-        );
+        await this.auctionService.updateAuctionItemsInCache(auctionId);
+        await this.auctionMetadataService.insertAuctionMetaForDay(auctionId);
+        await this.auctionEngine.startAuctionInRoom(auctionId, auctionId);
 
         res.status(200).json({
           message: "Auction started successfully.",

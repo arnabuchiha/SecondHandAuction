@@ -7,7 +7,7 @@ import {
 import prisma from "../config/prisma";
 import { logger } from "./Logger";
 import { RedisCacheService } from "./RedisCacheService";
-import { AuctionMeta } from "../interfaces/interfaceTypes";
+import { AuctionMeta, BidderMeta } from "../interfaces/interfaceTypes";
 import { AuctionItemWithDetails } from "../types/auctionTypes";
 import { UTCDate } from "@date-fns/utc";
 import OrderService from "./OrderService";
@@ -186,13 +186,16 @@ class AuctionService {
 
   /**
    * Mark AuctionItem sold in both cache and DB
+   * @param auctionId
    * @param auctionItemId
    * @param winningBidderUserId
+   * @param bidderMeta
    */
   markAuctionItemSoldAndPlaceOrder = async (
-    auctionId:string,
+    auctionId: string,
     auctionItemId: string,
     winningBidderUserId: string,
+    bidderMeta: BidderMeta,
   ) => {
     try {
       const auctionItem = await this.getAuctionItem(auctionItemId);
@@ -204,6 +207,7 @@ class AuctionService {
         winningBidderUserId,
         auctionItem,
         auctionId,
+        bidderMeta,
       );
       const updatedAuctionItem = await prisma.auctionItem.update({
         where: {
@@ -213,10 +217,14 @@ class AuctionService {
           winningBidTime: new UTCDate(),
           winningBidderUserId: winningBidderUserId,
           status: AuctionItemStatus.SOLD,
+          finalPrice: bidderMeta.price * auctionItem.product.estimatedWeight,
         },
-        include:{product:true}
+        include: { product: true },
       });
-      await this.cacheService.set("auctionItem:" + auctionItemId, updatedAuctionItem);
+      await this.cacheService.set(
+        "auctionItem:" + auctionItemId,
+        updatedAuctionItem,
+      );
     } catch (err) {
       logger.error("Error updating auction item:" + err);
       return;
