@@ -13,6 +13,7 @@ import { AuctionItemWithDetails } from "../types/auctionTypes";
 import { Auction, AuctionItemStatus } from "@prisma/client";
 import Redis from "ioredis";
 import Redlock from "redlock";
+import SellerService from "./SellerService";
 
 interface DelayOptions {
   intervalBetweenProducts: number;
@@ -38,12 +39,15 @@ export class AuctionEngine {
   private readonly auctionMetadataService: AuctionMetadataService;
   private readonly intervalCache: Record<string, NodeJS.Timeout>;
   private readonly redlock:Redlock;
+  private readonly sellerServiceInstance:SellerService;
 
   constructor(
     private readonly redisCacheService: RedisCacheService,
     private auctionService: AuctionService,
   ) {
     logger.info("Initializing Auction Server...");
+
+    this.sellerServiceInstance = new SellerService();
 
     // Set up services
     this.auctionMetadataService = new AuctionMetadataService(
@@ -452,6 +456,8 @@ export class AuctionEngine {
         await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
 
       if (!previousAuctionMeta) {
+        let insertStatus = await this.auctionMetadataService.insertAuctionMetaForDay(roomId);
+        console.log('insert Status ---->',insertStatus);
         logger.warn(
           `No previous auction meta found for room ${roomId}. Cannot proceed.`,
         );
@@ -486,6 +492,14 @@ export class AuctionEngine {
         return;
       }
 
+      const sellerUserId = activeAuctionItem.product.sellerUserId;
+      let sellerRating = 0;
+      if(sellerUserId){
+        sellerRating = await this.sellerServiceInstance.getSellerRating(sellerUserId);
+      }
+
+
+
       // Build new auction metadata for the next product
       const newAuctionMeta: AuctionMeta = {
         activeIndex: nextProductIndex,
@@ -502,6 +516,7 @@ export class AuctionEngine {
         roundNumber: 0,
         decrementInterval: auctionData.decrementInterval,
         productSection: activeAuctionItem.product.qualification || "CATEGORY1",
+        sellerRating:sellerRating
       };
 
       // Store the new metadata in the cache
@@ -651,34 +666,8 @@ export class AuctionEngine {
       clearInterval(this.intervalCache[roomId]);
     }
   }
-  /** Builds and stores the new auction metadata for the next product */
-  private buildNewAuctionMeta = async (
-    previousAuctionMeta: AuctionMeta,
-    activeAuctionItem: AuctionItemWithDetails,
-    auctionData: Auction,
-  ): Promise<AuctionMeta> => {
-    const newAuctionMeta: AuctionMeta = {
-      activeIndex: previousAuctionMeta.activeIndex + 1,
-      maxIndex:
-        (await this.auctionService.getAuctionItems(auctionData.id))?.length ??
-        0 - 1,
-      listingId: activeAuctionItem.id,
-      auctionId: auctionData.id,
-      listingLastRefreshed: Date.now(),
-      timeElapsed: 0,
-      originalPrice: activeAuctionItem.startingPrice,
-      currentPrice: activeAuctionItem.startingPrice,
-      decrementPrice: auctionData.decrementPrice,
-      minimumPrice: activeAuctionItem.product.minPrice,
-      status: "AVAILABLE",
-      roundNumber: 0,
-      decrementInterval: auctionData.decrementInterval,
-      productSection: activeAuctionItem.product.qualification || "CATEGORY1",
-    };
-
-    await this.auctionMetadataService.updateAuctionMeta(newAuctionMeta);
-    return newAuctionMeta;
-  };
+ 
+ 
   /**
    * Triggers the end of the auction for a specified room.
    * This will:

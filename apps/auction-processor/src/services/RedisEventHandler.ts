@@ -1,4 +1,5 @@
-import { pub, sub } from "../cache";
+// import { redisPub, redisSub } from "../cache";
+
 import { logger } from "./Logger";
 import { AuctionMeta } from "../interfaces/interfaceTypes";
 import {
@@ -10,6 +11,7 @@ import {
   ProductUnSoldEvent,
 } from "../types/AuctionEvents";
 import { createEvent } from "../utils/AuctionEventUtil";
+import { redisPub, redisSub } from "../config/redis";
 
 export class RedisEventHandler {
   constructor(
@@ -17,7 +19,7 @@ export class RedisEventHandler {
   ) {}
   // Initialize Redis subscriptions for relevant channels
   subscribeToChannels() {
-    sub.psubscribe("*|PLACE_BID", (err, count) => {
+    redisSub.psubscribe("*|PLACE_BID", (err, count) => {
       if (err) {
         logger.error("Failed to subscribe to pattern:", err);
         return;
@@ -27,7 +29,7 @@ export class RedisEventHandler {
       );
     });
 
-    sub.psubscribe("*|REQUEST_INFO", (err, count) => {
+    redisSub.psubscribe("*|REQUEST_INFO", (err, count) => {
       if (err) {
         logger.error("Failed to subscribe to REQUEST_INFO:", err);
       } else {
@@ -47,7 +49,7 @@ export class RedisEventHandler {
 
   */
   attachListeners() {
-    sub.on("pmessage", async (pattern, channel, message) => {
+    redisSub.on("pmessage", async (pattern, channel, message) => {
       logger.info(
         `Pattern: ${pattern}, Channel: ${channel}, Message: ${message}`,
       );
@@ -80,7 +82,7 @@ export class RedisEventHandler {
         auctionStatus: "LIVE",
       },
     );
-    await pub.publish(`${roomId}|MAIN_AUCTION_STARTED`, JSON.stringify(event));
+    await redisPub.publish(`${roomId}|MAIN_AUCTION_STARTED`, JSON.stringify(event));
   }
 
   async publishAuctionEnd(roomId: string) {
@@ -90,7 +92,7 @@ export class RedisEventHandler {
       auctionStatus: "PAUSE",
     });
 
-    await pub.publish(`${roomId}|MAIN_AUCTION_ENDED`, JSON.stringify(event));
+    await redisPub.publish(`${roomId}|MAIN_AUCTION_ENDED`, JSON.stringify(event));
   }
   async publishPreparingNext(roomId: string) {
     const event = createEvent<PreparingNextItem>(
@@ -102,7 +104,7 @@ export class RedisEventHandler {
         pauseTimer: 10000,
       },
     );
-    await pub.publish(`${roomId}|PREPARING_NEXT_ITEM`, JSON.stringify(event));
+    await redisPub.publish(`${roomId}|PREPARING_NEXT_ITEM`, JSON.stringify(event));
   }
   async publishProductUnSold(roomId: string) {
     const event = createEvent<ProductUnSoldEvent>("PRODUCT_UNSOLD", roomId, {
@@ -111,7 +113,7 @@ export class RedisEventHandler {
       pauseTimer: 10000,
     });
 
-    await pub.publish(`${roomId}|PRODUCT_UNSOLD`, JSON.stringify(event));
+    await redisPub.publish(`${roomId}|PRODUCT_UNSOLD`, JSON.stringify(event));
   }
   async publishProductSold(
     roomId: string,
@@ -132,11 +134,11 @@ export class RedisEventHandler {
     });
     logger.info("SOLD EVENT:" + JSON.stringify(event));
     console.log("SOLD", roomId);
-    await pub.publish(`${roomId}|PRODUCT_SOLD`, JSON.stringify(event));
+    await redisPub.publish(`${roomId}|PRODUCT_SOLD`, JSON.stringify(event));
   }
 
   async notifyBidInvalid(roomId: string, userId: string, reason: string) {
-    await pub.publish(
+    await redisPub.publish(
       `${roomId}|BID_INVALID`,
       JSON.stringify({
         userId,
@@ -150,6 +152,6 @@ export class RedisEventHandler {
       ...auctionMeta,
     });
 
-    await pub.publish(`${roomId}|PRICE_UPDATE`, JSON.stringify(event));
+    await redisPub.publish(`${roomId}|PRICE_UPDATE`, JSON.stringify(event));
   }
 }

@@ -76,7 +76,7 @@ class AuctionService {
    * @param auctionId
    */
   updateAuctionItemsInCache = async (auctionId: string) => {
-    const sortedAuctions: any[] = [];
+    const sortedAuctions: AuctionItemWithDetails[] = [];
 
     try {
       await this.updateAuctionInCache(auctionId);
