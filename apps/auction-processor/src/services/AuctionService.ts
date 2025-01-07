@@ -12,6 +12,7 @@ import { AuctionItemWithDetails } from "../types/auctionTypes";
 import { UTCDate } from "@date-fns/utc";
 import OrderService from "./OrderService";
 import orderService from "./OrderService";
+import { cacheService } from "../config/redis";
 
 class AuctionService {
   private orderService: OrderService;
@@ -75,11 +76,11 @@ class AuctionService {
    * Update Auction Items in Cache for auction start
    * @param auctionId
    */
-  updateAuctionItemsInCache = async (auctionId: string) => {
+  insertAuctionItemsInCache = async (auctionId: string) => {
     const sortedAuctions: AuctionItemWithDetails[] = [];
 
     try {
-      await this.updateAuctionInCache(auctionId);
+      await this.insertAuctionInCache(auctionId);
       const results = await Promise.all(
         Object.entries(ProductQualification).map(([key, value]) =>
           prisma.auctionItem.findMany({
@@ -123,6 +124,50 @@ class AuctionService {
       logger.error("Error fetching auction items:", err);
     }
   };
+  /**
+   * Remove auction Items from Cache and remove auction from cache
+   * @param auctionId
+   */
+  deleteAuctionItemsFromCache = async (auctionId: string) => {
+    await this.removeAuctionFromCache(auctionId);
+    const auctionItemIds = await this.cacheService.get<string[] | undefined>(
+      `auctionItems:${auctionId}`,
+    );
+    if (!auctionItemIds) return null;
+    for (const auctionItemId of auctionItemIds) {
+      await this.cacheService.delete(`auctionItem:${auctionItemId}`);
+    }
+    await this.cacheService.delete(`auctionItems:${auctionId}`);
+  };
+  getOngoingAuctions = async () => {
+    return await this.cacheService.get<string[] | null>("ongoingAuctions");
+  };
+  insertOngoingAuction = async (auctionId: string) => {
+    const ongoingAuctions = await this.cacheService.get<string[] | null>(
+      "ongoingAuctions",
+    );
+    if (!ongoingAuctions) {
+      await this.cacheService.set("ongoingAuctions", [auctionId]);
+    } else {
+      await this.cacheService.set("ongoingAuctions", [
+        ...ongoingAuctions,
+        auctionId,
+      ]);
+    }
+  };
+  removeOngoingAuction = async (auctionId: string) => {
+    let ongoingAuctions = await this.cacheService.get<string[] | null>(
+      "ongoingAuctions",
+    );
+    if (!ongoingAuctions) {
+      return;
+    } else {
+      ongoingAuctions = ongoingAuctions.filter((item) => {
+        return item !== auctionId;
+      });
+      await this.cacheService.set("ongoingAuctions", ongoingAuctions);
+    }
+  };
   getAuctionItemIds = async (auctionId: string) => {
     const auctionItemIds = await this.cacheService.get<string[]>(
       `auctionItems:${auctionId}`,
@@ -148,13 +193,16 @@ class AuctionService {
     }
     return auctionItem;
   };
-  updateAuctionInCache = async (auctionId: string) => {
+  insertAuctionInCache = async (auctionId: string) => {
     const auction = await prisma.auction.findUnique({
       where: {
         id: auctionId,
       },
     });
     await this.cacheService.set("auction:" + auctionId, auction);
+  };
+  removeAuctionFromCache = async (auctionId: string) => {
+    await this.cacheService.delete("auction:" + auctionId);
   };
   updateAuctionItemStatus = async (
     auctionItemId: string,

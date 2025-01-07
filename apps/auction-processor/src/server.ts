@@ -28,6 +28,9 @@ class AuctionProcessor {
     );
 
     this.initializeRoutes();
+    this.auctionEngineRecovery().then((r) => {
+      logger.info(r);
+    });
   }
   public async init() {
     try {
@@ -54,8 +57,6 @@ class AuctionProcessor {
           });
         }
 
-        await this.auctionService.updateAuctionItemsInCache(auctionId);
-        await this.auctionMetadataService.insertAuctionMetaForDay(auctionId);
         await this.auctionEngine.startAuctionInRoom(auctionId, auctionId);
 
         res.status(200).json({
@@ -72,7 +73,14 @@ class AuctionProcessor {
     router.get("/end", async (req: Request, res: Response) => {
       try {
         console.log("Auction End Triggered!!");
-        await this.auctionEngine.triggerAuctionEnd("67567eccd87723c5f85fdad8");
+        let auctionId = req.query.auctionId;
+        if (typeof auctionId !== "string") {
+          res.status(400).json({
+            message: "Invalid or missing 'auctionId'. It must be a string.",
+          });
+          return;
+        }
+        await this.auctionEngine.triggerAuctionEnd(auctionId);
         res.status(200).json({
           message: "Auction Ended successfully.",
         });
@@ -83,6 +91,18 @@ class AuctionProcessor {
         });
       }
     });
+  }
+  private async auctionEngineRecovery() {
+    const ongoingAuctions = await this.redisCacheService.get<
+      string[] | undefined
+    >("ongoingAuctions");
+    if (!ongoingAuctions || ongoingAuctions.length === 0) {
+      return;
+    } else {
+      ongoingAuctions.forEach((auctionId) => {
+        this.auctionEngine.startAuctionInRoom(auctionId, auctionId);
+      });
+    }
   }
   /**
    * Handles server shutdown gracefully.
