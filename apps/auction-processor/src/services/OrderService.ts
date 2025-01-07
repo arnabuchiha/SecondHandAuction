@@ -29,8 +29,7 @@ class OrderService {
         buyerUserId: buyer.userId,
         productID: auctionItem.product.id,
         auctionId,
-        totalAmount:
-          bidderMeta.price * auctionItem.product.estimatedWeight ?? 0,
+        totalAmount: bidderMeta.price * auctionItem.product.estimatedWeight,
         deliveryDate: addDays(new UTCDate(), 7),
         deliveryAddress: buyer.companyAddress,
         deliveryCost: 1,
