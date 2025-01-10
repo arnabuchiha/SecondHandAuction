@@ -9,7 +9,6 @@ import { RedisCacheService } from "./RedisCacheService";
 import { RedisEventHandler } from "./RedisEventHandler";
 import { AuctionMetadataService } from "./AuctionMetadataService";
 import AuctionService from "./AuctionService";
-import { AuctionItemWithDetails } from "../types/auctionTypes";
 import { Auction, AuctionItemStatus } from "@prisma/client";
 import Redis from "ioredis";
 import Redlock from "redlock";
@@ -89,6 +88,17 @@ export class AuctionEngine {
   ): Promise<void> {
     try {
       logger.info(`Starting auction ${auctionId} in room ${roomId}`);
+      /**
+       * Insert Auction Items and auction meta in cache
+       */
+      const ongoingAuctions = await this.auctionService.getOngoingAuctions();
+      if (!ongoingAuctions || ongoingAuctions.indexOf(auctionId) == -1) {
+        await this.auctionService.insertOngoingAuction(auctionId);
+        await this.auctionService.insertAuctionItemsInCache(auctionId);
+        await this.auctionMetadataService.insertAuctionMetaForDay(auctionId);
+      } else {
+        logger.info(`Previous ongoing auction found: ${auctionId}`);
+      }
 
       // Fetch auction data (this would include intervals, decrement prices, etc.)
       const auctionData =
@@ -587,6 +597,8 @@ export class AuctionEngine {
     try {
       // Notify all clients that the auction has ended
       await this.redisEventHandler.publishAuctionEnd(roomId);
+      await this.auctionService.deleteAuctionItemsFromCache(roomId);
+      await this.auctionService.removeOngoingAuction(roomId);
       logger.info(`Auction ended successfully in room ${roomId}.`);
 
       // TODO: Save to DB - possibly store final auction results, winners of each product, unsold items, etc.

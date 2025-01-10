@@ -11,7 +11,7 @@ export const scheduleAuction = async (
   const { auctionId, dateTime } = req.body;
   try {
     await auctionService.updateAuction(auctionId, dateTime);
-    await auctionService.updateAuctionItemsInCache(auctionId);
+    await auctionService.insertAuctionItemsInCache(auctionId);
     /**
      * Schedule auction from here
      */
