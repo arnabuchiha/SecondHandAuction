@@ -1,33 +1,33 @@
-import {  Socket } from "socket.io";
+import { Socket } from "socket.io";
 import { PrismaClient } from "@prisma/client";
-import { verifyToken } from '@clerk/backend'
+import { verifyToken } from "@clerk/backend";
 // Initialize Prisma client
 const prisma = new PrismaClient();
-
+let authorizedParties: string[] = [];
+if (process.env.AUTHORIZED_PARTIES)
+  authorizedParties = process.env.AUTHORIZED_PARTIES.split(",");
 // Middleware to handle Clerk authentication in Socket.IO
-export const clerkAuthSocketMiddleware = async(socket: Socket, next: Function) => {
-    try{
-    const token = socket.handshake.auth.token;    
+export const clerkAuthSocketMiddleware = async (
+  socket: Socket,
+  next: Function,
+) => {
+  try {
+    const token = socket.handshake.auth.token;
     if (!token) {
-        return next(new Error("Authorization token is missing"));
-      }
-    const verifiedToken = await verifyToken(token,{
-        secretKey: process.env.CLERK_SECRET_KEY,
-        authorizedParties: ['http://localhost:3000','http://localhost:8010', 'api.example.com'], // Replace with your authorized parties
-      });
-      console.log('verifiedToken',verifiedToken);
-      socket.data.user = verifiedToken.sub;
+      return next(new Error("Authorization token is missing"));
     }
-    catch(err){
-        console.error(err);
-    }
-    finally{
-        next();
-    }
-
+    const verifiedToken = await verifyToken(token, {
+      secretKey: process.env.CLERK_SECRET_KEY,
+      authorizedParties: authorizedParties, // Replace with your authorized parties
+    });
+    console.log("verifiedToken", verifiedToken);
+    socket.data.user = verifiedToken.sub;
+  } catch (err) {
+    console.error(err);
+  } finally {
+    next();
+  }
 };
-
-
 
 // Middleware to check the role of the user for Socket.IO
 export const roleMiddleware = (requiredRole: string) => {
