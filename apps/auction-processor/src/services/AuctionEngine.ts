@@ -121,106 +121,239 @@ export class AuctionEngine {
     }
   }
 
+  // private handlePlaceBid = async (roomId: string, bidderMeta: BidderMeta) => {
+  //   const redisLockKey = `lock:auction:${bidderMeta.listingId}`;
+  //   const lockDuration = 5000; // 5 seconds
+
+  //   try {
+  //     logger.debug(
+  //       `Handling place bid in room ${roomId} with meta: ${JSON.stringify(bidderMeta)}`,
+  //     );
+
+  //     // Create a resource with the lock key
+  //     const resource = redisLockKey;
+
+  //     await this.redlock.using([resource], lockDuration, async (signal) => {
+  //       const { userId, socketId, listingId, price, auctionId } = bidderMeta;
+
+  //       // Fetch all auction listings
+  //       const auctionListings =
+  //         await this.auctionService.getAuctionItems(auctionId);
+  //       if (!auctionListings) {
+  //         logger.warn(`No listings found for auctionId ${auctionId}`);
+  //         return;
+  //       }
+
+  //       // Find the specific listing being bid on
+  //       const auctionListingForBid = auctionListings.find(
+  //         (item) => item.id === listingId,
+  //       );
+  //       if (!auctionListingForBid) {
+  //         logger.warn(`Listing ${listingId} not found in auction ${auctionId}`);
+  //         return;
+  //       }
+
+  //       // Get auction data
+  //       const auctionData =
+  //         await this.auctionService.getAuctionInfoById(auctionId);
+  //       if (!auctionData) {
+  //         logger.warn(`No auction data found for auctionId ${auctionId}`);
+  //         return;
+  //       }
+
+  //       // Find item index
+  //       const itemIndex = auctionListings.findIndex(
+  //         (item) => item.id === listingId,
+  //       );
+  //       if (itemIndex === -1) {
+  //         logger.warn(
+  //           `Listing ${listingId} index not found in auction ${auctionId}`,
+  //         );
+  //         return;
+  //       }
+
+  //       // Get current auction meta
+  //       const auctionMeta =
+  //         await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+  //       if (!auctionMeta) {
+  //         logger.warn(`No current auction meta found for room ${roomId}`);
+  //         return;
+  //       }
+
+  //       console.log('AUX META-->',auctionMeta.status)
+
+  //       // Check if item is available
+  //       if (auctionMeta.status !== "AVAILABLE") {
+  //         logger.warn(`Item not found in available state for room ${roomId}`);
+  //         return;
+  //       }
+
+  //       // Validate if bid is for current listing
+  //       if (
+  //         auctionMeta.listingId !== listingId ||
+  //         auctionMeta.auctionId !== auctionId
+  //       ) {
+  //         logger.warn(
+  //           `Bid for listing ${listingId} does not match current listing ${auctionMeta.listingId}`,
+  //         );
+  //         return;
+  //       }
+  //       /**
+  //        * Set current price in bidderMeta
+  //        */
+  //       bidderMeta.price = auctionMeta.currentPrice;
+  //       // Mark as sold and notify users
+  //       const updateStatus = await this.markCurrentListingSoldAndNotifyUsers(
+  //         listingId,
+  //         itemIndex,
+  //         roomId,
+  //         bidderMeta,
+  //       );
+
+  //       // Prepare next product if update successful
+  //       if (updateStatus) {
+  //         await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
+  //           intervalBetweenProducts: auctionData.intervalBetweenProducts,
+  //           intervalBetweenSections: auctionData.intervalBetweenSections,
+  //         });
+  //       }
+  //     });
+  //   } catch (error) {
+  //     logger.error(`Error in handlePlaceBid: ${error}`);
+  //     throw error;
+  //   }
+  // };
+
+
+
   private handlePlaceBid = async (roomId: string, bidderMeta: BidderMeta) => {
     const redisLockKey = `lock:auction:${bidderMeta.listingId}`;
-    const lockDuration = 5000; // 5 seconds
-
+    const lockDuration = 5000; // 5 seconds as a fallback
+  
+    let lock: any = null;
+  
     try {
       logger.debug(
         `Handling place bid in room ${roomId} with meta: ${JSON.stringify(bidderMeta)}`,
       );
-
-      // Create a resource with the lock key
-      const resource = redisLockKey;
-
-      await this.redlock.using([resource], lockDuration, async (signal) => {
-        const { userId, socketId, listingId, price, auctionId } = bidderMeta;
-
-        // Fetch all auction listings
-        const auctionListings =
-          await this.auctionService.getAuctionItems(auctionId);
-        if (!auctionListings) {
-          logger.warn(`No listings found for auctionId ${auctionId}`);
-          return;
-        }
-
-        // Find the specific listing being bid on
-        const auctionListingForBid = auctionListings.find(
-          (item) => item.id === listingId,
+  
+      // Manually acquire the lock (no retry to fail fast if lock is held)
+      // If another user has the lock, this call will throw immediately.
+      lock = await this.redlock.acquire(
+        [redisLockKey],
+        lockDuration, // fallback TTL
+        {
+          retryCount: 0,
+          retryDelay: 0,
+        },
+      );
+  
+    
+  
+      // Extract fields
+      const { listingId, auctionId } = bidderMeta;
+  
+      // 1. Fetch auction listings
+      const auctionListings = await this.auctionService.getAuctionItems(auctionId);
+      if (!auctionListings || auctionListings.length === 0) {
+        logger.warn(`No listings found for auctionId ${auctionId}`);
+        return;
+      }
+  
+      // 2. Find the specific listing being bid on
+      const auctionListingForBid = auctionListings.find(
+        (item) => item.id === listingId,
+      );
+      if (!auctionListingForBid) {
+        logger.warn(`Listing ${listingId} not found in auction ${auctionId}`);
+        return;
+      }
+  
+      // 3. Get auction data
+      const auctionData = await this.auctionService.getAuctionInfoById(auctionId);
+      if (!auctionData) {
+        logger.warn(`No auction data found for auctionId ${auctionId}`);
+        return;
+      }
+  
+      // 4. Find the item index
+      const itemIndex = auctionListings.findIndex((item) => item.id === listingId);
+      if (itemIndex === -1) {
+        logger.warn(`Listing ${listingId} index not found in auction ${auctionId}`);
+        return;
+      }
+  
+      // 5. Get current auction meta
+      const auctionMeta = await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+      if (!auctionMeta) {
+        logger.warn(`No current auction meta found for room ${roomId}`);
+        return;
+      }
+  
+      // 6. Ensure the listing is in AVAILABLE state
+      if (auctionMeta.status !== 'AVAILABLE') {
+        logger.warn(`Listing is not in AVAILABLE state for room ${roomId}`);
+        return;
+      }
+  
+      // 7. Verify that the listing/auction match
+      if (
+        auctionMeta.listingId !== listingId ||
+        auctionMeta.auctionId !== auctionId
+      ) {
+        logger.warn(
+          `Bid for listing ${listingId} does not match current listing ${auctionMeta.listingId}`,
         );
-        if (!auctionListingForBid) {
-          logger.warn(`Listing ${listingId} not found in auction ${auctionId}`);
-          return;
-        }
-
-        // Get auction data
-        const auctionData =
-          await this.auctionService.getAuctionInfoById(auctionId);
-        if (!auctionData) {
-          logger.warn(`No auction data found for auctionId ${auctionId}`);
-          return;
-        }
-
-        // Find item index
-        const itemIndex = auctionListings.findIndex(
-          (item) => item.id === listingId,
+        return;
+      }
+  
+      // 8. Set current price from auction meta to the bidderMeta
+      bidderMeta.price = auctionMeta.currentPrice;
+  
+      // 9. Mark as sold and notify
+      const updateStatus = await this.markCurrentListingSoldAndNotifyUsers(
+        listingId,
+        itemIndex,
+        roomId,
+        bidderMeta,
+      );
+  
+      // 10. If success, prepare the next product
+      if (updateStatus) {
+        await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
+          intervalBetweenProducts: auctionData.intervalBetweenProducts,
+          intervalBetweenSections: auctionData.intervalBetweenSections,
+        });
+      }
+    } catch (error: any) {
+      // If we failed to acquire the lock (e.g., another user owns it),
+      // redlock throws an error (usually "ExecutionError" or similar).
+      if (error.name === 'ExecutionError') {
+        logger.warn(
+          `Failed to acquire lock for listing ${bidderMeta.listingId}. Another user likely already placed a bid.`,
         );
-        if (itemIndex === -1) {
-          logger.warn(
-            `Listing ${listingId} index not found in auction ${auctionId}`,
-          );
-          return;
-        }
-
-        // Get current auction meta
-        const auctionMeta =
-          await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
-        if (!auctionMeta) {
-          logger.warn(`No current auction meta found for room ${roomId}`);
-          return;
-        }
-
-        // Check if item is available
-        if (auctionMeta.status !== "AVAILABLE") {
-          logger.warn(`Item not found in available state for room ${roomId}`);
-          return;
-        }
-
-        // Validate if bid is for current listing
-        if (
-          auctionMeta.listingId !== listingId ||
-          auctionMeta.auctionId !== auctionId
-        ) {
-          logger.warn(
-            `Bid for listing ${listingId} does not match current listing ${auctionMeta.listingId}`,
-          );
-          return;
-        }
-        /**
-         * Set current price in bidderMeta
-         */
-        bidderMeta.price = auctionMeta.currentPrice;
-        // Mark as sold and notify users
-        const updateStatus = await this.markCurrentListingSoldAndNotifyUsers(
-          listingId,
-          itemIndex,
-          roomId,
-          bidderMeta,
-        );
-
-        // Prepare next product if update successful
-        if (updateStatus) {
-          await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
-            intervalBetweenProducts: auctionData.intervalBetweenProducts,
-            intervalBetweenSections: auctionData.intervalBetweenSections,
-          });
-        }
-      });
-    } catch (error) {
+        // We return here so we don't proceed with the update logic.
+        return;
+      }
+  
+      // Otherwise, log and re-throw unexpected errors
       logger.error(`Error in handlePlaceBid: ${error}`);
       throw error;
+    } finally {
+      // We release the lock ONLY after our code finishes (success or error).
+      if (lock) {
+        try {
+          await lock.release();
+          logger.debug(`Lock released for listing ${bidderMeta.listingId}`);
+        } catch (releaseError) {
+          logger.error(
+            `Error releasing the lock for listing ${bidderMeta.listingId}: ${releaseError}`,
+          );
+        }
+      }
     }
   };
+  
 
   /**
    * Marks the current listing as SOLD, updates the listing with the winning bidder information,
