@@ -31,7 +31,7 @@ enum UserStatus {
 model User {
   id        String    @id @default(auto()) @map("_id") @db.ObjectId
   name      String?
-  email     String    @unique
+  email     String
   role      UserRole  @default(SELLER)
   clerkId   String    @unique
   createdAt DateTime  @default(now())
@@ -180,13 +180,13 @@ model Product {
   birthDate       DateTime
   gender          Gender
   breed           String
+  breedDetails    Breed                @relation(fields: [breed], references: [name])
   qualification   ProductQualification
   minPrice        Float                @default(0)
   estimatedWeight Float
   unit            String
   province        Province
   countryCode     String
-  images          String[]
   status          ProductStatus        @default(AVAILABLE)
   auctionId       String?              @db.ObjectId
   auction         Auction?             @relation(fields: [auctionId], references: [id])
@@ -222,7 +222,6 @@ model Auction {
   title                   String
   description             String
   startTime               DateTime
-  endTime                 DateTime
   auctionCategory         Gender
   operationalCost         Int // in cents
   decrementInterval       Int // in seconds
@@ -339,6 +338,8 @@ model Breed {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  Product Product[]
 }
 
 model Counter {

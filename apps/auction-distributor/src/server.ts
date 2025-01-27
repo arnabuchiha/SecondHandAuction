@@ -5,30 +5,23 @@ import SocketService from "./services/socket";
 
 const server = http.createServer(app);
 
-async function init(){
-    console.log('start')
-    const socketService = new SocketService();
+async function init() {
+  console.log("start");
+  const socketService = new SocketService();
 
-    socketService.io.attach(server);
+  socketService.io.attach(server);
 
-    server.listen(process.env.PORT,()=>{
-        console.log(`Server is running on port ${process.env.PORT}`);
+  server.listen(process.env.PORT, () => {
+    console.log(`Server is running on port ${process.env.PORT}`);
+  });
 
-    });
-
-    socketService.initListeners();
+  socketService.initListeners();
 }
 
-init().then(()=>{
+init()
+  .then(() => {
     console.log(`Server is running on port ${process.env.PORT}`);
-}).catch(err=>{
+  })
+  .catch((err) => {
     console.log(err);
-});
-
-
-process.on('SIGINT', () => {
-    server.close(() => {
-        console.log('Server shutting down...');
-        process.exit(0);
-    });
-});
+  });

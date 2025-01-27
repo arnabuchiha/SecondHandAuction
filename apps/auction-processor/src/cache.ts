@@ -75,9 +75,6 @@ export const auctionCache = [
     updatedAt: "2024-11-28T11:23:37.888Z",
   },
 ];
-
-const redisURI = `rediss://${process.env.REDIS_USERNAME}:${process.env.REDIS_PASSWORD}@${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
-
 export const auctionListings = [
   {
     id: "674852ba54a42cb28b7bf734",
@@ -126,7 +123,7 @@ export const auctionListings = [
   },
 ];
 
-export const currentAuctionMeta:AuctionMeta = {
+export const currentAuctionMeta: AuctionMeta = {
   activeIndex: -1,
   maxIndex: 2,
   listingId: "101",
@@ -141,18 +138,5 @@ export const currentAuctionMeta:AuctionMeta = {
   status: "AVAILABLE",
   roundNumber: 0,
   productSection: "",
-  sellerRating:0
+  sellerRating: 0,
 };
-
-export const sub = new Redis(redisURI, {
-  maxRetriesPerRequest: null,
-  tls: {
-    rejectUnauthorized: false,
-  },
-});
-export const pub = new Redis(redisURI, {
-  maxRetriesPerRequest: null,
-  tls: {
-    rejectUnauthorized: false,
-  },
-});
