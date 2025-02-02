@@ -4,13 +4,13 @@ export class RedisCacheService {
   private redis: Redis;
 
   constructor() {
-    const redisURI = `redis://${process.env.REDIS_USERNAME}:${process.env.REDIS_PASSWORD}@${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
+    const redisURI = `rediss://${process.env.REDIS_USERNAME}:${process.env.REDIS_PASSWORD}@${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
 
     this.redis = new Redis(redisURI, {
       maxRetriesPerRequest: null,
-      // tls: {
-      //   rejectUnauthorized: false,
-      // },
+      tls: {
+        rejectUnauthorized: false,
+      },
     });
   }
 
