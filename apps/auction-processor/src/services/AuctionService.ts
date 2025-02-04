@@ -1,7 +1,7 @@
 import {
   Auction,
   AuctionItem,
-  AuctionItemStatus,
+  ProductStatus,
   ProductQualification,
 } from "@prisma/client";
 import prisma from "../config/prisma";
@@ -13,6 +13,26 @@ import { UTCDate } from "@date-fns/utc";
 import OrderService from "./OrderService";
 import orderService from "./OrderService";
 import { cacheService } from "../config/redis";
+
+
+export interface AuctionItemWithProduct {
+  id: string;
+  auctionId: string;
+  productId: string;
+  startingPrice: number;
+  endingPrice: number;
+  roundNumber: number;
+  sellingPrice: number | null;
+  winningBidderUserId: string | null;
+  winningBidTime: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  // Minimal product fields
+  product: {
+    id: string;
+    status: ProductStatus;
+  };
+}
 
 class AuctionService {
   private orderService: OrderService;
@@ -104,7 +124,7 @@ class AuctionService {
         sortedAuctions.push(
           ...auctionItems.map((auctionItem) => {
             //TODO Needs review
-            auctionItem.status = AuctionItemStatus.PENDING;
+            auctionItem.product.status = ProductStatus.QUEUED;
             return auctionItem;
           }),
         );
@@ -206,31 +226,77 @@ class AuctionService {
   };
   updateAuctionItemStatus = async (
     auctionItemId: string,
-    status: AuctionItemStatus,
-  ) => {
-    const auctionItem = await this.cacheService.get<AuctionItem>(
-      `auctionItem:${auctionItemId}`,
-    );
+    status: ProductStatus,
+  ): Promise<AuctionItemWithProduct | null> => {
     try {
-      prisma.auctionItem.update({
-        where: {
-          id: auctionItemId,
-        },
+      // 1. Update the related product's status via nested update
+      const updatedAuctionItem = await prisma.auctionItem.update({
+        where: { id: auctionItemId },
         data: {
-          status,
+          product: {
+            update: {
+              status,
+            },
+          },
+        },
+        // 2. Select the AuctionItem fields + minimal product info (id, status)
+        select: {
+          id: true,
+          auctionId: true,
+          productId: true,
+          startingPrice: true,
+          endingPrice: true,
+          roundNumber: true,
+          sellingPrice: true,
+          winningBidderUserId: true,
+          winningBidTime: true,
+          createdAt: true,
+          updatedAt: true,
+          product: {
+            select: {
+              id: true,
+              status: true,
+            },
+          },
         },
       });
+
+      // 3. If the update succeeded, sync with cache
+      if (updatedAuctionItem) {
+        // 3a. Fetch the existing AuctionItem from cache (if it exists)
+        const auctionItemInCache = await this.cacheService.get<AuctionItemWithProduct>(
+          `auctionItem:${auctionItemId}`,
+        );
+
+        // 3b. If we have it in cache already, just overwrite the product.status
+        if (auctionItemInCache && updatedAuctionItem.product?.status) {
+          auctionItemInCache.product.status = updatedAuctionItem.product.status;
+          // Optionally update other fields here if you need them in the cache
+          // e.g., auctionItemInCache.winningBidTime = updatedAuctionItem.winningBidTime;
+          // ...
+          
+          await this.cacheService.set<AuctionItemWithProduct>(
+            `auctionItem:${auctionItemId}`,
+            auctionItemInCache,
+          );
+        } else {
+          // Otherwise, just set the whole updated item in the cache
+          await this.cacheService.set<AuctionItemWithProduct>(
+            `auctionItem:${auctionItemId}`,
+            updatedAuctionItem,
+          );
+        }
+      }
+
+      return updatedAuctionItem;
     } catch (error) {
-      logger.error("Error updating auction item:" + error);
-    }
-    if (auctionItem) {
-      auctionItem.status = status;
-      await this.cacheService.set<AuctionItem>(
-        `auctionItem:${auctionItemId}`,
-        auctionItem,
-      );
+      logger.error(`Error updating auction item: ${error}`);
+      // rethrow or return null, based on your error-handling strategy
+      return null;
     }
   };
+
+
 
   /**
    * Mark AuctionItem sold in both cache and DB
@@ -239,42 +305,68 @@ class AuctionService {
    * @param winningBidderUserId
    * @param bidderMeta
    */
-  markAuctionItemSoldAndPlaceOrder = async (
+
+  
+
+  
+    markAuctionItemSoldAndPlaceOrder = async (
     auctionId: string,
     auctionItemId: string,
     winningBidderUserId: string,
-    bidderMeta: BidderMeta,
+    bidderMeta: any,
   ) => {
     try {
-      const auctionItem = await this.getAuctionItem(auctionItemId);
-      if (!auctionItem) {
-        logger.error("Auction item not found");
+      const auctionItem = await prisma.auctionItem.findUnique({
+        where: { id: auctionItemId },
+        include: {
+          product: true, // Include related product
+        },
+      });
+  
+      if (!auctionItem || !auctionItem.product) {
+        console.error("Auction item or associated product not found");
         return;
       }
-      await this.orderService.placeOrder(
-        winningBidderUserId,
-        auctionItem,
-        auctionId,
-        bidderMeta,
-      );
-      const updatedAuctionItem = await prisma.auctionItem.update({
-        where: {
-          id: auctionItemId,
-        },
+  
+      // Create the order with all required fields
+      await prisma.order.create({
         data: {
-          winningBidTime: new UTCDate(),
+          buyerUserId: winningBidderUserId,
+          productID: auctionItem.product.id,
+          auctionId: auctionId,
+          status: "ORDER_PLACED",
+          totalAmount: bidderMeta.price * auctionItem.product.estimatedWeight,
+          operationCost: 0, // Default or calculated value
+          deliveryDate: new Date(), // Default or provided
+          deliveryAddress: "", // Provide appropriate address
+          deliveryCost: 0, // Default or calculated
+          deliveryStatus: "PENDING", // Default delivery status
+          paymentMethod: "BANK_TRANSFER", // Default or provided
+          paymentStatus: "PENDING", // Default payment status
+        },
+      });
+  
+      // Update the related product's status to SOLD
+      await prisma.product.update({
+        where: { id: auctionItem.product.id },
+        data: { status: ProductStatus.SOLD },
+      });
+  
+      // Update auction item fields
+      const updatedAuctionItem = await prisma.auctionItem.update({
+        where: { id: auctionItemId },
+        data: {
+          winningBidTime: new Date(),
           winningBidderUserId: winningBidderUserId,
-          status: AuctionItemStatus.SOLD,
-          finalPrice: bidderMeta.price * auctionItem.product.estimatedWeight,
+          sellingPrice: bidderMeta.price * auctionItem.product.estimatedWeight,
         },
         include: { product: true },
       });
-      await this.cacheService.set(
-        "auctionItem:" + auctionItemId,
-        updatedAuctionItem,
-      );
+  
+      // Update cache
+      await this.cacheService.set("auctionItem:" + auctionItemId, updatedAuctionItem);
     } catch (err) {
-      logger.error("Error updating auction item:" + err);
+      console.error("Error updating auction item: " + err);
       return;
     }
   };

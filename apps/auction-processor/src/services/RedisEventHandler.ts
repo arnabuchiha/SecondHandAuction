@@ -89,7 +89,7 @@ export class RedisEventHandler {
     const event = createEvent<AuctionEndEvent>("MAIN_AUCTION_ENDED", roomId, {
       msg: "Auction Ended For the day!!",
       pauseTimer: 10000,
-      auctionStatus: "PAUSE",
+      auctionStatus: "ENDED",
     });
 
     await redisPub.publish(`${roomId}|MAIN_AUCTION_ENDED`, JSON.stringify(event));

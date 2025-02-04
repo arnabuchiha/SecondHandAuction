@@ -9,7 +9,7 @@ import { RedisCacheService } from "./RedisCacheService";
 import { RedisEventHandler } from "./RedisEventHandler";
 import { AuctionMetadataService } from "./AuctionMetadataService";
 import AuctionService from "./AuctionService";
-import { Auction, AuctionItemStatus } from "@prisma/client";
+import { Auction, ProductStatus } from "@prisma/client";
 import Redis from "ioredis";
 import Redlock from "redlock";
 import SellerService from "./SellerService";
@@ -387,7 +387,7 @@ export class AuctionEngine {
       // Update the database with the new status
       await this.auctionService.updateAuctionItemStatus(
         auctionItemId,
-        AuctionItemStatus.SOLD,
+        ProductStatus.SOLD,
       );
 
       // Notify all participants that the product was sold
@@ -426,12 +426,12 @@ export class AuctionEngine {
       logger.debug(`Marking listing at index ${listingIndex} as UNSOLD.`);
       const auctionItems = await this.auctionService.getAuctionItems(auctionId);
       if (auctionItems && auctionItems[listingIndex]) {
-        auctionItems[listingIndex].status = AuctionItemStatus.UNSOLD;
+        auctionItems[listingIndex].product.status = ProductStatus.UNSOLD;
 
         // Update DB status
         await this.auctionService.updateAuctionItemStatus(
           auctionItems[listingIndex].id,
-          AuctionItemStatus.UNSOLD,
+          ProductStatus.UNSOLD,
         );
 
         // Notify participants that the product was not sold

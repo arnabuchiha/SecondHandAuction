@@ -1,9 +1,9 @@
 import prisma from "../config/prisma";
 import { AuctionItemWithDetails } from "../types/auctionTypes";
 import { addDays } from "date-fns";
-import { UTCDate } from "@date-fns/utc";
 import { logger } from "./Logger";
 import { BidderMeta } from "../interfaces/interfaceTypes";
+import { OrderStatus, DeliveryStatus, PaymentMethod, PaymentStatus } from "@prisma/client"; // ✅ Import Enums
 
 class OrderService {
   constructor() {}
@@ -22,17 +22,20 @@ class OrderService {
       logger.error("No buyer found for user: " + userId);
       return;
     }
-    console.log("Place bid:", userId);
-    console.log("Order:", auctionItem);
     await prisma.order.create({
       data: {
-        buyerUserId: buyer.userId,
+        buyerUserId: buyer.id, 
         productID: auctionItem.product.id,
         auctionId,
-        totalAmount: bidderMeta.price * auctionItem.product.estimatedWeight,
-        deliveryDate: addDays(new UTCDate(), 7),
+        operationCost: 0, 
+        totalAmount: bidderMeta.price * auctionItem.product.estimatedWeight, 
+        deliveryDate: addDays(new Date(), 7), 
         deliveryAddress: buyer.companyAddress,
-        deliveryCost: 1,
+        deliveryCost: 1, 
+        status: OrderStatus.ORDER_PLACED, 
+        deliveryStatus: DeliveryStatus.PENDING, 
+        paymentMethod: PaymentMethod.BANK_TRANSFER, 
+        paymentStatus: PaymentStatus.PENDING,
       },
     });
   };
