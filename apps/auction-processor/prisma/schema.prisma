@@ -31,7 +31,7 @@ enum UserStatus {
 model User {
   id        String    @id @default(auto()) @map("_id") @db.ObjectId
   name      String?
-  email     String    @unique
+  email     String
   role      UserRole  @default(SELLER)
   clerkId   String    @unique
   createdAt DateTime  @default(now())
@@ -180,13 +180,13 @@ model Product {
   birthDate       DateTime
   gender          Gender
   breed           String
+  breedDetails    Breed                @relation(fields: [breed], references: [name])
   qualification   ProductQualification
-  minPrice        Float                @default(0)
+  minPrice        Float                @default(0) //per kg
   estimatedWeight Float
   unit            String
   province        Province
   countryCode     String
-  images          String[]
   status          ProductStatus        @default(AVAILABLE)
   auctionId       String?              @db.ObjectId
   auction         Auction?             @relation(fields: [auctionId], references: [id])
@@ -194,7 +194,7 @@ model Product {
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
   ratings         ProductRating[]
-  auctionItem     AuctionItem?
+  auctionItem     AuctionItem[]
   order           Order[]
 }
 
@@ -222,7 +222,6 @@ model Auction {
   title                   String
   description             String
   startTime               DateTime
-  endTime                 DateTime
   auctionCategory         Gender
   operationalCost         Int // in cents
   decrementInterval       Int // in seconds
@@ -239,29 +238,21 @@ model Auction {
   orders                  Order[]
 }
 
-enum AuctionItemStatus {
-  PENDING
-  ACTIVE
-  SOLD
-  UNSOLD
-  CANCELLED
-}
-
 model AuctionItem {
   id                  String            @id @default(auto()) @map("_id") @db.ObjectId
   auctionId           String            @db.ObjectId
   auction             Auction           @relation(fields: [auctionId], references: [id])
-  productId           String            @unique @db.ObjectId
+  productId           String            @db.ObjectId
   product             Product           @relation(fields: [productId], references: [id])
-  startingPrice       Float // minPrice + operationalCost/100 + initialPrice/100 + (additionalPrice||0)/100
-  status              AuctionItemStatus @default(PENDING)
+  startingPrice       Float // minPrice + operationalCost/100 + initialPrice/100 + (additionalPrice||0)/100 --Update this after starting auction if needed  
+  endingPrice         Float //          minPrice + operationalCost/100       
   roundNumber         Int               @default(0)
-  finalPrice          Float? // startingPrice - (decrementPrice * round_number)/100
-  winningBidderUserId String?           @db.ObjectId
-  buyer               Buyer?            @relation(fields: [winningBidderUserId], references: [userId])
+  sellingPrice        Float? // startingPrice - (decrementPrice * round_number)/100
+  winningBidderUserId String?   @db.ObjectId
+  buyer               Buyer?    @relation(fields: [winningBidderUserId], references: [userId])
   winningBidTime      DateTime?
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
   biddings            Bidding[]
 
   @@unique([productId, auctionId])
@@ -317,7 +308,8 @@ model Order {
   auctionId       String         @db.ObjectId
   auction         Auction        @relation(fields: [auctionId], references: [id])
   status          OrderStatus    @default(ORDER_PLACED)
-  totalAmount     Float
+  operationCost   Float          
+  totalAmount      Float
   deliveryDate    DateTime
   deliveryAddress String
   deliveryCost    Float
@@ -339,6 +331,8 @@ model Breed {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  Product Product[]
 }
 
 model Counter {

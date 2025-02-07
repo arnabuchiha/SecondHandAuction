@@ -13,11 +13,16 @@ export const clerkAuthSocketMiddleware = async (
 ) => {
   try {
     const token = socket.handshake.auth.token;
+    const application = socket.handshake.auth.application;
+
     if (!token) {
       return next(new Error("Authorization token is missing"));
     }
     const verifiedToken = await verifyToken(token, {
-      secretKey: process.env.CLERK_SECRET_KEY,
+      secretKey:
+        application == "borenbaat"
+          ? process.env.BORENBAAT_CLERK_SECRET_KEY
+          : process.env.AGRIMEATWORLD_CLERK_SECRET_KEY,
       authorizedParties: authorizedParties, // Replace with your authorized parties
     });
     console.log("verifiedToken", verifiedToken);

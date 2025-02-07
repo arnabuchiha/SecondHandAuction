@@ -1,0 +1,7 @@
+{
+  "watch": ["src","types"],
+  "ext": "ts",
+  "ignore": ["src/**/*.spec.ts"],
+  "exec": "npx kill-port 8010 && ts-node --files src/server.ts",
+  "delay": "500ms"
+}

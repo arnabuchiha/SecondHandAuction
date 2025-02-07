@@ -1,6 +1,6 @@
 import http from "http";
 import app from "./app";
-import CronJobEmulator from "./services/CronJobEmulator";
+import { CronJobEmulator } from "./services/CronJobEmulator";
 import { AuctionEngine } from "./services/AuctionEngine";
 import { logger } from "./services/Logger";
 import router from "./routes/auctionRoute";
@@ -8,29 +8,36 @@ import { Request, Response } from "express";
 import { RedisCacheService } from "./services/RedisCacheService";
 import AuctionService from "./services/AuctionService";
 import { AuctionMetadataService } from "./services/AuctionMetadataService";
+import { SchedulerService } from "./services/SchedularService";
+import { AuctionStatus } from "@prisma/client";
+import prisma from "./config/prisma";
 
 class AuctionProcessor {
   private server: http.Server;
   private readonly redisCacheService: RedisCacheService;
   private readonly auctionService: AuctionService;
   private auctionEngine: AuctionEngine;
+  private schedulerService: SchedulerService;
+  private cronJobEmulator?: CronJobEmulator;
   private auctionMetadataService: AuctionMetadataService;
   constructor() {
     this.server = http.createServer(app);
     this.redisCacheService = new RedisCacheService();
+
     this.auctionService = new AuctionService(this.redisCacheService);
     this.auctionEngine = new AuctionEngine(
       this.redisCacheService,
       this.auctionService,
     );
+    this.schedulerService = new SchedulerService(this.auctionEngine);
     this.auctionMetadataService = new AuctionMetadataService(
       this.redisCacheService,
     );
 
-    this.initializeRoutes();
     this.auctionEngineRecovery().then((r) => {
       logger.info(r);
     });
+    this.initializeRoutes();
   }
   public async init() {
     try {
@@ -47,16 +54,70 @@ class AuctionProcessor {
     }
   }
   private initializeRoutes() {
-    router.get("/start", async (req: any, res: any) => {
+    router.post("/schedule", async (req: Request, res: Response) => {
+      try {
+        const { auctionId, startTime } = req.body;
+        await this.schedulerService.scheduleAuction(
+          auctionId,
+          new Date(startTime),
+        );
+        res.status(200).json({ message: "Auction scheduled successfully" });
+      } catch (error) {
+        res
+          .status(500)
+          .json({ message: "Failed to schedule auction", error: error });
+      }
+    });
+
+    router.delete(
+      "/schedule/:auctionId",
+      async (req: Request, res: Response) => {
+        try {
+          const { auctionId } = req.params;
+          await this.schedulerService.unscheduleAuction(auctionId);
+          res.status(200).json({ message: "Schedule removed successfully" });
+        } catch (error) {
+          res
+            .status(500)
+            .json({ message: "Failed to remove schedule", error: error });
+        }
+      },
+    );
+
+    router.get("/schedules", async (req: Request, res: Response) => {
+      try {
+        const schedules = this.schedulerService.getAllScheduledAuctions();
+        res.status(200).json(schedules);
+      } catch (error) {
+        res
+          .status(500)
+          .json({ message: "Failed to get schedules", error: error });
+      }
+    });
+    router.get("/update-schedules", async (req: Request, res: Response) => {
+      try {
+        const schedules = await this.schedulerService.loadScheduledAuctions();
+
+        res.status(200).json({
+          message: "Scheduled auctions updated in system successfully",
+          schedules,
+        });
+      } catch (error) {
+        res
+          .status(500)
+          .json({ message: "Failed to update schedules", error: error });
+      }
+    });
+    router.get("/start/:auctionId", async (req: any, res: any) => {
       console.log("started auction!!");
       try {
-        let auctionId = req.query.auctionId;
+        let auctionId = req.params.auctionId;
         if (typeof auctionId !== "string") {
           return res.status(400).json({
             message: "Invalid or missing 'auctionId'. It must be a string.",
           });
         }
-
+        await this.schedulerService.unscheduleAuction(auctionId);
         await this.auctionEngine.startAuctionInRoom(auctionId, auctionId);
 
         res.status(200).json({
@@ -93,15 +154,21 @@ class AuctionProcessor {
     });
   }
   private async auctionEngineRecovery() {
-    const ongoingAuctions = await this.redisCacheService.get<
-      string[] | undefined
-    >("ongoingAuctions");
-    if (!ongoingAuctions || ongoingAuctions.length === 0) {
-      return;
-    } else {
-      ongoingAuctions.forEach((auctionId) => {
-        this.auctionEngine.startAuctionInRoom(auctionId, auctionId);
-      });
+    try {
+      await this.schedulerService.loadScheduledAuctions();
+
+      const ongoingAuctions = await this.redisCacheService.get<
+        string[] | undefined
+      >("ongoingAuctions");
+      if (!ongoingAuctions || ongoingAuctions.length === 0) {
+        return;
+      } else {
+        ongoingAuctions.forEach((auctionId) => {
+          this.auctionEngine.startAuctionInRoom(auctionId, auctionId);
+        });
+      }
+    } catch (error) {
+      logger.error(`Recovery error: ${error}`);
     }
   }
   /**

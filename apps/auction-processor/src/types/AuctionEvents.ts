@@ -20,7 +20,7 @@ export interface AuctionEndEvent extends BaseEvent {
   data: {
     msg: string;
     pauseTimer: number;
-    auctionStatus: "PAUSE";
+    auctionStatus: "ENDED";
   };
 }
 
