@@ -52,14 +52,31 @@ class SocketService {
 
   private setupSocketHandlers(socket: Socket) {
     socket.on("joinRoom", async (roomID: string) => {
+      // Fetch auction status first
+      const auction = await prisma.auction.findUnique({
+        where: { id: roomID },
+        select: { status: true }, // Fetch only the status field
+      });
+  
+      if (!auction) {
+        return socket.emit(`${roomID}|ERROR`, { message: "Auction not found" });
+      }
+  
+      // Check if the auction is completed or canceled
+      if (["COMPLETED", "CANCELLED"].includes(auction.status)) {
+         socket.emit(`${roomID}|REQUEST_INFO`, { auctionStatus: auction.status });
+      }
+      else{
+      // Otherwise, fetch metadata and auction details
       const metadata = await this.handleJoinRoom(socket, roomID);
       socket.emit(`${roomID}|REQUEST_INFO`, metadata);
+      }
       socket.emit(
         `${roomID}|AUCTION_DETAILS`,
         await this.auctionService.getAuctionItems(roomID),
       );
     });
-
+  
     socket.on(`PLACE_BID`, async (bidderMeta: any) => {
       const buyer = await prisma.buyer.findFirst({
         where: {
@@ -68,13 +85,16 @@ class SocketService {
           },
         },
       });
+  
       if (!buyer) return null;
+  
       await this.redisPubSubService.publishBid(
         `${bidderMeta.auctionId}|PLACE_BID`,
         JSON.stringify({ ...bidderMeta, userId: buyer.userId }),
       );
     });
   }
+  
   /**
    * Handles client joining a specific room
    * @param socket - The client's socket instance

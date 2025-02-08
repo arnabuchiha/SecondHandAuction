@@ -64,6 +64,7 @@ export interface AuctionMeta {
   roundNumber: number;
   productSection: string;
   sellerRating:number;
+  lastItemSold:boolean;
 }
 
 export interface Listing {
