@@ -131,27 +131,29 @@ class AuctionProcessor {
       }
     });
 
-    router.get("/end", async (req: Request, res: Response) => {
-      try {
-        console.log("Auction End Triggered!!");
-        let auctionId = req.query.auctionId;
-        if (typeof auctionId !== "string") {
-          res.status(400).json({
-            message: "Invalid or missing 'auctionId'. It must be a string.",
+    router.get(
+      "/end/:auctionId",
+      async (req: Request, res: Response): Promise<any> => {
+        try {
+          console.log("Auction End Triggered!!");
+          let auctionId = req.params.auctionId;
+          if (typeof auctionId !== "string") {
+            return res.status(400).json({
+              message: "Invalid or missing 'auctionId'. It must be a string.",
+            });
+          }
+          await this.auctionEngine.triggerAuctionEnd(auctionId);
+          res.status(200).json({
+            message: "Auction Ended successfully.",
           });
-          return;
+        } catch (error) {
+          res.status(500).json({
+            message: "Failed to End auction",
+            error: "error",
+          });
         }
-        await this.auctionEngine.triggerAuctionEnd(auctionId);
-        res.status(200).json({
-          message: "Auction Ended successfully.",
-        });
-      } catch (error) {
-        res.status(500).json({
-          message: "Failed to End auction",
-          error: "error",
-        });
-      }
-    });
+      },
+    );
   }
   private async auctionEngineRecovery() {
     try {
