@@ -3,6 +3,7 @@ import {
   AuctionItem,
   ProductStatus,
   ProductQualification,
+  AuctionStatus,
 } from "@prisma/client";
 import prisma from "../config/prisma";
 import { logger } from "./Logger";
@@ -96,69 +97,162 @@ class AuctionService {
    * Update Auction Items in Cache for auction start
    * @param auctionId
    */
-  insertAuctionItemsInCache = async (auctionId: string) => {
-    const sortedAuctions: AuctionItemWithDetails[] = [];
+  // insertAuctionItemsInCache = async (auctionId: string) => {
+  //   const sortedAuctions: AuctionItemWithDetails[] = [];
 
-    try {
+  //   try {
+  //     await this.insertAuctionInCache(auctionId);
+  //     const results = await Promise.all(
+  //       Object.entries(ProductQualification).map(([key, value]) =>
+  //         prisma.auctionItem.findMany({
+  //           where: {
+  //             auctionId,
+  //             product: {
+  //               qualification: value,
+  //             },
+  //           },
+  //           orderBy: {
+  //             startingPrice: "desc",
+  //           },
+  //           include: {
+  //             product: true,
+  //           },
+  //         }),
+  //       ),
+  //     );
+
+  //     results.forEach((auctionItems) => {
+  //       sortedAuctions.push(
+  //         ...auctionItems.map((auctionItem) => {
+  //           //TODO Needs review
+  //           auctionItem.product.status = ProductStatus.QUEUED;
+  //           return auctionItem;
+  //         }),
+  //       );
+  //     });
+  //     const auctionItemIds = [];
+  //     for (const auctionItem of sortedAuctions) {
+  //       auctionItemIds.push(auctionItem.id);
+  //       await this.cacheService.set(
+  //         "auctionItem:" + auctionItem.id,
+  //         auctionItem,
+  //       );
+  //     }
+  //     //Store the ids of all auctionItems in a new cache set
+  //     await this.cacheService.set("auctionItems:" + auctionId, auctionItemIds);
+  //     return sortedAuctions;
+  //   } catch (err) {
+  //     logger.error("Error fetching auction items:", err);
+  //   }
+  // };
+
+
+  /**
+ * Moves all `IN_AUCTION` products to `QUEUED` in the database
+ * and caches only those updated auction items.
+ *
+ * @param auctionId - The ID of the auction
+ * @returns {Promise<string>} - Success or failure message
+ */
+async queueInAuctionItemsInDBAndCache(auctionId: string): Promise<string> {
+  const sortedAuctions: AuctionItemWithDetails[] = [];
+
+  try {
       await this.insertAuctionInCache(auctionId);
-      const results = await Promise.all(
-        Object.entries(ProductQualification).map(([key, value]) =>
-          prisma.auctionItem.findMany({
-            where: {
-              auctionId,
-              product: {
-                qualification: value,
-              },
-            },
-            orderBy: {
-              startingPrice: "desc",
-            },
-            include: {
-              product: true,
-            },
-          }),
-        ),
-      );
 
-      results.forEach((auctionItems) => {
-        sortedAuctions.push(
-          ...auctionItems.map((auctionItem) => {
-            //TODO Needs review
-            auctionItem.product.status = ProductStatus.QUEUED;
-            return auctionItem;
-          }),
-        );
+      // Step 1: Fetch auction items with products in `IN_AUCTION` state
+      const inAuctionItems = await prisma.auctionItem.findMany({
+          where: {
+              auctionId: auctionId,
+              product: {
+                  status: ProductStatus.IN_AUCTION,
+              },
+          },
+          select: { id: true, productId: true },
       });
-      const auctionItemIds = [];
-      for (const auctionItem of sortedAuctions) {
-        auctionItemIds.push(auctionItem.id);
-        await this.cacheService.set(
-          "auctionItem:" + auctionItem.id,
-          auctionItem,
-        );
+
+      if (inAuctionItems.length === 0) {
+          logger.warn(`No auction items with IN_AUCTION status found for auction ID: ${auctionId}.`);
+          return `No auction items were moved to QUEUED for auction ID: ${auctionId}.`;
       }
-      //Store the ids of all auctionItems in a new cache set
+
+      const productIdsToUpdate = inAuctionItems.map((item) => item.productId);
+
+      // Step 2: Update the product status to QUEUED in the database
+      const updatedProducts = await prisma.product.updateMany({
+          where: { id: { in: productIdsToUpdate } },
+          data: { status: ProductStatus.QUEUED },
+      });
+
+      if (updatedProducts.count === 0) {
+          logger.warn(`No products were updated to QUEUED for auction ID: ${auctionId}.`);
+          return `No products updated for auction ID: ${auctionId}.`;
+      }
+
+      // Step 3: Fetch updated auction items from DB
+      const updatedAuctionItems = await prisma.auctionItem.findMany({
+          where: {
+              id: { in: inAuctionItems.map((item) => item.id) },
+          },
+          include: { product: true },
+      });
+
+      const auctionItemIds = [];
+      for (const auctionItem of updatedAuctionItems) {
+          auctionItemIds.push(auctionItem.id);
+          // Ensure product status is QUEUED in cached object
+          auctionItem.product.status = ProductStatus.QUEUED;
+          await this.cacheService.set("auctionItem:" + auctionItem.id, auctionItem);
+      }
+
+      // Store the updated auction item IDs in cache
       await this.cacheService.set("auctionItems:" + auctionId, auctionItemIds);
-      return sortedAuctions;
-    } catch (err) {
-      logger.error("Error fetching auction items:", err);
-    }
-  };
+
+      logger.info(`Successfully queued ${updatedAuctionItems.length} auction items for auction ID: ${auctionId}.`);
+      return `Successfully queued ${updatedAuctionItems.length} auction items for auction ID: ${auctionId}.`;
+  } catch (err) {
+      logger.error(`Error queuing auction items for auction ID: ${auctionId}`, err);
+      return `Error queuing auction items for auction ID: ${auctionId}.`;
+  }
+}
+
+
   /**
    * Remove auction Items from Cache and remove auction from cache
    * @param auctionId
    */
-  deleteAuctionItemsFromCache = async (auctionId: string) => {
-    await this.removeAuctionFromCache(auctionId);
+  deleteAuctionItemsFromCacheAndDB = async (auctionId: string) => {
+    // Step 1: Fetch auction item IDs from cache
     const auctionItemIds = await this.cacheService.get<string[] | undefined>(
       `auctionItems:${auctionId}`,
     );
-    if (!auctionItemIds) return null;
+  
+    if (!auctionItemIds || auctionItemIds.length === 0) {
+      return null; // No auction items found, exit early
+    }
+  
+    // Step 2: Delete auction items from database first
+    try {
+      await prisma.auctionItem.deleteMany({
+        where: { id: { in: auctionItemIds } },
+      });
+    } catch (error) {
+      console.error(`Error deleting auction items from DB: ${error}`);
+      throw new Error("Database deletion failed. Cache not modified.");
+    }
+  
+    // Step 3: Delete auction items from cache
     for (const auctionItemId of auctionItemIds) {
       await this.cacheService.delete(`auctionItem:${auctionItemId}`);
     }
+  
+    // Step 4: Delete auction items reference from cache
     await this.cacheService.delete(`auctionItems:${auctionId}`);
+  
+    // Step 5: Remove auction from cache (if necessary)
+    await this.removeAuctionFromCache(auctionId);
   };
+  
   getOngoingAuctions = async () => {
     return await this.cacheService.get<string[] | null>("ongoingAuctions");
   };
@@ -370,5 +464,94 @@ class AuctionService {
       return;
     }
   };
+
+   updateAuctionStatusByRoomId = async(auctionId: string, status: AuctionStatus): Promise<boolean> => {
+    try {
+        // Check if auctionId (roomId) is valid
+        const auction = await prisma.auction.findUnique({
+            where: { id: auctionId },
+        });
+
+        if (!auction) {
+            logger.warn(`Auction with ID ${auctionId} not found.`);
+            return false;
+        }
+
+        // Check if the provided status is valid
+        if (!Object.values(AuctionStatus).includes(status)) {
+            logger.warn(`Invalid auction status: ${status}.`);
+            return false;
+        }
+
+        // Update the auction status in DB
+        const updatedAuction = await prisma.auction.update({
+            where: { id: auctionId },
+            data: { status: status },
+        });
+
+        logger.info(`Auction ID ${auctionId} status updated successfully to ${status}`);
+        return true;
+    } catch (error) {
+        logger.error(`Error updating auction status for ID ${auctionId}:`, error);
+        return false;
+    }
+}
+
+
+
+
+
+
+/**
+ * Cancel products that are currently in progress (queued state)
+ * @param auctionId - The ID of the auction
+ * @returns {Promise<number>} - Number of products updated to CANCELLED
+ */
+async cancelInProgressProducts(auctionId: string): Promise<number> {
+    try {
+        // Retrieve auctionItemIds from cache
+        const auctionItemIds = await this.cacheService.get<string[]>(`auctionItems:${auctionId}`);
+
+        if (!auctionItemIds || auctionItemIds.length === 0) {
+            logger.warn(`No auction items found for auction ID: ${auctionId}`);
+            return 0;
+        }
+
+        // Find auction items in QUEUED state
+        const queuedItems = await prisma.auctionItem.findMany({
+            where: {
+                id: { in: auctionItemIds },
+                product: { status: ProductStatus.QUEUED },
+            },
+            select: { id: true, productId: true },
+        });
+
+        if (queuedItems.length === 0) {
+            logger.warn(`No auction items in QUEUED state found for auction ID: ${auctionId}`);
+            return 0;
+        }
+
+        const productIdsToCancel = queuedItems.map((item) => item.productId);
+
+        // Update product statuses to CANCELLED
+        const updatedProducts = await prisma.product.updateMany({
+            where: {
+                id: { in: productIdsToCancel },
+            },
+            data: { status: ProductStatus.CANCELLED },
+        });
+
+        logger.info(`${updatedProducts.count} product(s) moved to CANCELLED state for auction ID: ${auctionId}.`);
+
+        return updatedProducts.count;
+    } catch (error) {
+        logger.error(`Error cancelling in-progress products for auction ID ${auctionId}:`, error);
+        return 0;
+    }
+}
+
+
+
+
 }
 export default AuctionService;

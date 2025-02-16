@@ -135,8 +135,9 @@ export const currentAuctionMeta: AuctionMeta = {
   decrementPrice: 8,
   decrementInterval: -1,
   minimumPrice: 420,
-  status: "AVAILABLE",
+  status: "QUEUED",
   roundNumber: 0,
   productSection: "",
   sellerRating: 0,
+  lastItemSold:false
 };
