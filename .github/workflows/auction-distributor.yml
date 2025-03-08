@@ -8,7 +8,7 @@ on:
       [ main ]
     paths:
     - '**'
-    - '.github/workflows/auction-distributor-AutoDeployTrigger-746565da-838b-488d-9c2b-ee1bc9c88724.yml'
+    - '.github/workflows/auction-distributor.yml'
 
   # Allow manual trigger 
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
         uses: azure/container-apps-deploy-action@v2
         with:
           appSourcePath: ${{ github.workspace }}/apps/auction-distributor
-          _dockerfilePathKey_: _dockerfilePath_
+          _dockerfilePathKey_: ./Dockerfile
           registryUrl: acrweamwnbb01.azurecr.io
           registryUsername: ${{ secrets.AUCTIONDISTRIBUTOR_REGISTRY_USERNAME }}
           registryPassword: ${{ secrets.AUCTIONDISTRIBUTOR_REGISTRY_PASSWORD }}
