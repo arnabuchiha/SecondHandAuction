@@ -375,9 +375,11 @@ export class AuctionEngine {
       await this.redisEventHandler.publishPreparingNext(roomId);
 
       // After publishing preparation message, wait for the intervalBetweenProducts before showing next product
-      setTimeout(async () => {
-        await this.prepareNextProductInRoomId(roomId, auctionId);
-      }, delayOptions.intervalBetweenProducts * 1000);
+      // setTimeout(async () => {
+        // await this.prepareNextProductInRoomId(roomId, auctionId,delayOptions);
+      // }, delayOptions.intervalBetweenProducts * 1000);
+
+      await this.prepareNextProductInRoomId(roomId, auctionId,delayOptions);
     }, 2000);
   }
 
@@ -393,6 +395,7 @@ export class AuctionEngine {
   private async prepareNextProductInRoomId(
     roomId: string,
     auctionId: string,
+    delayOptions:DelayOptions
   ): Promise<void> {
     try {
       logger.debug(
@@ -452,7 +455,7 @@ export class AuctionEngine {
 
       //check if last item was sold and add the extra price if LastItem was sold.
       let calculatedStartingPrice = activeAuctionItem.startingPrice;
-      if(previousAuctionMeta.lastItemSold){
+      if(previousAuctionMeta.lastItemSold && previousAuctionMeta.activeIndex>-1){
         calculatedStartingPrice+=auctionData && auctionData.additionalPrice? (auctionData.additionalPrice/100):0;
       }
 
@@ -472,9 +475,9 @@ export class AuctionEngine {
         status: "QUEUED",
         roundNumber: 0,
         decrementInterval: auctionData.decrementInterval,
-        productSection: activeAuctionItem.product.qualification || "CATEGORY1",
         sellerRating: sellerRating,
         lastItemSold:previousAuctionMeta.lastItemSold,
+        qualification:activeAuctionItem.product.qualification
         
       };
 
@@ -484,6 +487,17 @@ export class AuctionEngine {
       logger.debug(
         `Starting price update interval for listing ${newAuctionMeta.listingId} in room ${roomId}.`,
       );
+
+      //Verification
+      //Added NEW TIMEOUT HERE
+
+     
+      let delayTimer = delayOptions.intervalBetweenProducts;
+      if(newAuctionMeta.qualification!=previousAuctionMeta.qualification){
+        delayTimer = delayOptions.intervalBetweenSections
+      }
+
+      await this.delay(delayTimer*1000);
 
       // Run the update handler once immediately (so clients see the initial price)
       const updateHandler = this.priceUpdateHandler(
