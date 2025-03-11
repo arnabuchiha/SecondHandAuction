@@ -42,5 +42,4 @@ export interface CurrentAuctionMeta {
   decrementInterval: number;
   status: string; // Assuming status can be one of these values
   roundNumber: number;
-  productSection: string;
 }
