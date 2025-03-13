@@ -41,6 +41,7 @@ model User {
   admin     Admin?
   staff     Staff?
   delivery  Delivery?
+  @@unique([email, role])
 }
 
 model Admin {
@@ -84,7 +85,7 @@ model Seller {
   userStatus         UserStatus     @default(PENDING)
   language           Language       @default(NL)
   products           Product[]
-  avgRating          Float?         @default(0.0)
+  avgRating          Float?         @default(5.0)
   ratings            SellerRating[]
 }
 
@@ -308,7 +309,7 @@ model Order {
   auctionId       String         @db.ObjectId
   auction         Auction        @relation(fields: [auctionId], references: [id])
   status          OrderStatus    @default(ORDER_PLACED)
-  operationCost   Float          
+  operationCost   Float   
   totalAmount      Float
   deliveryDate    DateTime
   deliveryAddress String
