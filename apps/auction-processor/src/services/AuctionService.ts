@@ -433,7 +433,14 @@ class AuctionService {
                 console.error("Auction item or associated product not found");
                 return;
             }
-
+            const auctionOperationalCost = await prisma.auction.findUnique({
+                where: {
+                    id: auctionId,
+                },
+                select: {
+                    operationalCost: true,
+                },
+            });
             // Create the order with all required fields
             await prisma.order.create({
                 data: {
@@ -442,7 +449,7 @@ class AuctionService {
                     auctionId: auctionId,
                     status: "ORDER_PLACED",
                     totalAmount: bidderMeta.price,
-                    operationCost: 0, // Default or calculated value
+                    operationCost: auctionOperationalCost?.operationalCost || 0, // Default or calculated value
                     deliveryDate: addDays(new Date(), 7), // Default or provided
                     deliveryAddress: "", // Provide appropriate address
                     deliveryCost: 0, // Default or calculated
