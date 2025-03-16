@@ -737,6 +737,10 @@ export class AuctionEngine {
                 updatedAuctionStatus
             );
 
+
+            //Update sold unsold count 
+            await this.auctionService.updateAuctionProductCounts(roomId);
+
             logger.info(`Auction ended successfully in room ${roomId}.`);
 
             // TODO: Save to DB - possibly store final auction results, winners of each product, unsold items, etc.

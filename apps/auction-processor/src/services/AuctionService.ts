@@ -5,6 +5,7 @@ import {
     ProductQualification,
     AuctionStatus,
     Product,
+    Prisma,
 } from "@prisma/client";
 import prisma from "../config/prisma";
 import { logger } from "./Logger";
@@ -619,5 +620,63 @@ class AuctionService {
             },
         });
     };
+
+    async updateAuctionProductIds(auctionId: string): Promise<void> {
+        try {
+            // Retrieve products with SOLD status
+            const soldProducts = await prisma.product.findMany({
+                where: {
+                    auctionId: auctionId,
+                    status: ProductStatus.SOLD,
+                },
+                select: { id: true },
+            });
+
+            // Retrieve products with CANCELLED status
+            const cancelledProducts = await prisma.product.findMany({
+                where: {
+                    auctionId: auctionId,
+                    status: ProductStatus.CANCELLED,
+                },
+                select: { id: true },
+            });
+
+            // Retrieve products that are neither SOLD nor CANCELLED (i.e., unsold)
+            const unsoldProducts = await prisma.product.findMany({
+                where: {
+                    auctionId: auctionId,
+                    status: {
+                        notIn: [ProductStatus.SOLD, ProductStatus.CANCELLED],
+                    },
+                },
+                select: { id: true },
+            });
+
+            // Map the product objects to an array of product IDs
+            const soldProductIds = soldProducts.map((p) => p.id);
+            const cancelledProductIds = cancelledProducts.map((p) => p.id);
+            const unsoldProductIds = unsoldProducts.map((p) => p.id);
+
+            // Update the auction record with the new product ID arrays
+            await prisma.auction.update({
+                where: { id: auctionId },
+                data: {
+                    soldProductIds,
+                    cancelledProductIds,
+                    unsoldProductIds,
+                },
+            });
+
+            logger.info(
+                `Auction ${auctionId} updated with ${soldProductIds.length} sold, ${cancelledProductIds.length} cancelled, and ${unsoldProductIds.length} unsold product IDs.`
+            );
+        } catch (error) {
+            logger.error(
+                `Error updating auction product IDs for auction ${auctionId}:`,
+                error
+            );
+            throw error;
+        }
+    }
 }
 export default AuctionService;

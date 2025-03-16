@@ -237,6 +237,9 @@ model Auction {
   products                Product[]
   auctionItems            AuctionItem[]
   orders                  Order[]
+  soldProductIds          String[]
+  unsoldProductIds        String[]
+  cancelledProductIds     String[]
 }
 
 model AuctionItem {
