@@ -488,11 +488,16 @@ export class AuctionEngine {
                 previousAuctionMeta.activeIndex > -1
             ) {
                 calculatedStartingPrice +=
-                    auctionData && auctionData.additionalPrice
+                    auctionData &&
+                    (auctionData.additionalPrice
                         ? auctionData.additionalPrice / 100
-                        : 0;
+                        : 0) +
+                        auctionData.operationalCost / 100;
             }
-
+            await this.auctionService.updateAuctionItemPrice(
+                activeAuctionItem.id,
+                calculatedStartingPrice
+            );
             // Build new auction metadata for the next product
             //CHANGE STATUS FROM AVAILABLE TO QUEUED
             const newAuctionMeta: AuctionMeta = {
@@ -502,10 +507,8 @@ export class AuctionEngine {
                 auctionId: auctionData.id,
                 listingLastRefreshed: Date.now(),
                 timeElapsed: 0,
-                originalPrice:
-                    calculatedStartingPrice + auctionData.operationalCost / 100,
-                currentPrice:
-                    calculatedStartingPrice + auctionData.operationalCost / 100,
+                originalPrice: calculatedStartingPrice,
+                currentPrice: calculatedStartingPrice,
                 decrementPrice: auctionData.decrementPrice,
                 minimumPrice:
                     activeAuctionItem.product.minPrice +

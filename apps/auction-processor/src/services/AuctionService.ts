@@ -605,5 +605,19 @@ class AuctionService {
             return 0;
         }
     }
+
+    updateAuctionItemPrice = async (
+        auctionItemId: string,
+        startingPrice: number
+    ) => {
+        await prisma.auctionItem.update({
+            where: {
+                id: auctionItemId,
+            },
+            data: {
+                startingPrice: startingPrice,
+            },
+        });
+    };
 }
 export default AuctionService;
