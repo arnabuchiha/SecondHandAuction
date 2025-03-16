@@ -5,6 +5,7 @@ import {
     ProductQualification,
     AuctionStatus,
     Product,
+    Prisma,
 } from "@prisma/client";
 import prisma from "../config/prisma";
 import { logger } from "./Logger";
@@ -605,5 +606,45 @@ class AuctionService {
             return 0;
         }
     }
+
+    async updateAuctionProductCounts(auctionId: string): Promise<void> {
+        try {
+          // Count the number of products with status SOLD for the given auction
+          const soldCount = await prisma.product.count({
+            where: {
+              auctionId: auctionId,
+              status: ProductStatus.SOLD,
+            },
+          });
+      
+          // Count the number of products that do NOT have status SOLD (all other statuses)
+          const unsoldCount = await prisma.product.count({
+            where: {
+              auctionId: auctionId,
+              status: { not: ProductStatus.SOLD },
+            },
+          });
+      
+          // Update the auction record with the new sold and unsold counts
+          await prisma.auction.update({
+            where: { id: auctionId },
+            data: {
+              soldCount: soldCount,
+              unsoldCount: unsoldCount,
+            } as Prisma.AuctionUncheckedUpdateInput,
+          });
+      
+          logger.info(
+            `Auction ${auctionId} updated: soldCount=${soldCount}, unsoldCount=${unsoldCount}.`
+          );
+        } catch (error) {
+          logger.error(
+            `Error updating auction counts for auction ID ${auctionId}:`,
+            error
+          );
+          throw error;
+        }
+      }
+      
 }
 export default AuctionService;
