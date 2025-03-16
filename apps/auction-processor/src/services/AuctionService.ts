@@ -605,46 +605,64 @@ class AuctionService {
             );
             return 0;
         }
-    }
+    };
 
-    async updateAuctionProductCounts(auctionId: string): Promise<void> {
+    async  updateAuctionProductIds(auctionId: string): Promise<void> {
         try {
-          // Count the number of products with status SOLD for the given auction
-          const soldCount = await prisma.product.count({
+          // Retrieve products with SOLD status
+          const soldProducts = await prisma.product.findMany({
             where: {
               auctionId: auctionId,
               status: ProductStatus.SOLD,
             },
+            select: { id: true },
           });
       
-          // Count the number of products that do NOT have status SOLD (all other statuses)
-          const unsoldCount = await prisma.product.count({
+          // Retrieve products with CANCELLED status
+          const cancelledProducts = await prisma.product.findMany({
             where: {
               auctionId: auctionId,
-              status: { not: ProductStatus.SOLD },
+              status: ProductStatus.CANCELLED,
             },
+            select: { id: true },
           });
       
-          // Update the auction record with the new sold and unsold counts
+          // Retrieve products that are neither SOLD nor CANCELLED (i.e., unsold)
+          const unsoldProducts = await prisma.product.findMany({
+            where: {
+              auctionId: auctionId,
+              status: { notIn: [ProductStatus.SOLD, ProductStatus.CANCELLED] },
+            },
+            select: { id: true },
+          });
+      
+          // Map the product objects to an array of product IDs
+          const soldProductIds = soldProducts.map((p) => p.id);
+          const cancelledProductIds = cancelledProducts.map((p) => p.id);
+          const unsoldProductIds = unsoldProducts.map((p) => p.id);
+      
+          // Update the auction record with the new product ID arrays
           await prisma.auction.update({
             where: { id: auctionId },
             data: {
-              soldCount: soldCount,
-              unsoldCount: unsoldCount,
-            } as Prisma.AuctionUncheckedUpdateInput,
+              soldProductIds,
+              cancelledProductIds,
+              unsoldProductIds,
+            },
           });
       
           logger.info(
-            `Auction ${auctionId} updated: soldCount=${soldCount}, unsoldCount=${unsoldCount}.`
+            `Auction ${auctionId} updated with ${soldProductIds.length} sold, ${cancelledProductIds.length} cancelled, and ${unsoldProductIds.length} unsold product IDs.`
           );
         } catch (error) {
           logger.error(
-            `Error updating auction counts for auction ID ${auctionId}:`,
+            `Error updating auction product IDs for auction ${auctionId}:`,
             error
           );
           throw error;
         }
       }
+      
       
 }
 export default AuctionService;
