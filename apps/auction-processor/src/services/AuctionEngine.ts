@@ -502,10 +502,14 @@ export class AuctionEngine {
                 auctionId: auctionData.id,
                 listingLastRefreshed: Date.now(),
                 timeElapsed: 0,
-                originalPrice: calculatedStartingPrice,
-                currentPrice: calculatedStartingPrice,
+                originalPrice:
+                    calculatedStartingPrice + auctionData.operationalCost / 100,
+                currentPrice:
+                    calculatedStartingPrice + auctionData.operationalCost / 100,
                 decrementPrice: auctionData.decrementPrice,
-                minimumPrice: activeAuctionItem.product.minPrice,
+                minimumPrice:
+                    activeAuctionItem.product.minPrice +
+                    auctionData.operationalCost / 100,
                 status: "QUEUED",
                 roundNumber: 0,
                 decrementInterval: auctionData.decrementInterval,
