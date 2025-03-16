@@ -237,6 +237,8 @@ model Auction {
   products                Product[]
   auctionItems            AuctionItem[]
   orders                  Order[]
+  soldCount               Int 
+  unsoldCount             Int
 }
 
 model AuctionItem {
