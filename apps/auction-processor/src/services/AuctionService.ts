@@ -4,6 +4,8 @@ import {
     ProductStatus,
     ProductQualification,
     AuctionStatus,
+    Product,
+    Prisma,
 } from "@prisma/client";
 import prisma from "../config/prisma";
 import { logger } from "./Logger";
@@ -97,54 +99,57 @@ class AuctionService {
      * Update Auction Items in Cache for auction start
      * @param auctionId
      */
-    // insertAuctionItemsInCache = async (auctionId: string) => {
-    //   const sortedAuctions: AuctionItemWithDetails[] = [];
+    insertAuctionItemsInCache = async (auctionId: string) => {
+        const sortedAuctions: AuctionItemWithDetails[] = [];
 
-    //   try {
-    //     await this.insertAuctionInCache(auctionId);
-    //     const results = await Promise.all(
-    //       Object.entries(ProductQualification).map(([key, value]) =>
-    //         prisma.auctionItem.findMany({
-    //           where: {
-    //             auctionId,
-    //             product: {
-    //               qualification: value,
-    //             },
-    //           },
-    //           orderBy: {
-    //             startingPrice: "desc",
-    //           },
-    //           include: {
-    //             product: true,
-    //           },
-    //         }),
-    //       ),
-    //     );
+        try {
+            await this.insertAuctionInCache(auctionId);
+            const results = await Promise.all(
+                Object.entries(ProductQualification).map(([key, value]) =>
+                    prisma.auctionItem.findMany({
+                        where: {
+                            auctionId,
+                            product: {
+                                qualification: value,
+                            },
+                        },
+                        orderBy: {
+                            startingPrice: "desc",
+                        },
+                        include: {
+                            product: true,
+                        },
+                    })
+                )
+            );
 
-    //     results.forEach((auctionItems) => {
-    //       sortedAuctions.push(
-    //         ...auctionItems.map((auctionItem) => {
-    //           //TODO Needs review
-    //           auctionItem.product.status = ProductStatus.QUEUED;
-    //           return auctionItem;
-    //         }),
-    //       );
-    //     });
-    //     const auctionItemIds = [];
-    //     for (const auctionItem of sortedAuctions) {
-    //       auctionItemIds.push(auctionItem.id);
-    //       await this.cacheService.set(
-    //         "auctionItem:" + auctionItem.id,
-    //         auctionItem,
-    //       );
-    //     }
-    //     //Store the ids of all auctionItems in a new cache set
-    //     await this.cacheService.set("auctionItems:" + auctionId, auctionItemIds);
-    //     return sortedAuctions;
-    //   } catch (err) {
-    //     logger.error("Error fetching auction items:", err);
-    //   }
-    // };
+            results.forEach((auctionItems) => {
+                sortedAuctions.push(
+                    ...auctionItems.map((auctionItem) => {
+                        //TODO Needs review
+                        auctionItem.product.status = ProductStatus.QUEUED;
+                        return auctionItem;
+                    })
+                );
+            });
+            const auctionItemIds = [];
+            for (const auctionItem of sortedAuctions) {
+                auctionItemIds.push(auctionItem.id);
+                await this.cacheService.set(
+                    "auctionItem:" + auctionItem.id,
+                    auctionItem
+                );
+            }
+            //Store the ids of all auctionItems in a new cache set
+            await this.cacheService.set(
+                "auctionItems:" + auctionId,
+                auctionItemIds
+            );
+            return sortedAuctions;
+        } catch (err) {
+            logger.error("Error fetching auction items:", err);
+        }
+    };
 
     /**
      * Moves all `IN_AUCTION` products to `QUEUED` in the database
@@ -195,12 +200,26 @@ class AuctionService {
             }
 
             // Step 3: Fetch updated auction items from DB
-            const updatedAuctionItems = await prisma.auctionItem.findMany({
-                where: {
-                    id: { in: inAuctionItems.map((item) => item.id) },
-                },
-                include: { product: true },
-            });
+            const results = await Promise.all(
+                Object.entries(ProductQualification).map(([key, value]) =>
+                    prisma.auctionItem.findMany({
+                        where: {
+                            id: { in: inAuctionItems.map((item) => item.id) },
+                            product: {
+                                qualification: value,
+                            },
+                        },
+                        orderBy: {
+                            startingPrice: "desc",
+                        },
+                        include: {
+                            product: true,
+                        },
+                    })
+                )
+            );
+
+            const updatedAuctionItems = results.flat();
 
             const auctionItemIds = [];
             for (const auctionItem of updatedAuctionItems) {
@@ -585,6 +604,116 @@ class AuctionService {
                 error
             );
             return 0;
+        }
+    }
+
+    updateAuctionItemPrice = async (
+        auctionItemId: string,
+        startingPrice: number
+    ) => {
+        await prisma.auctionItem.update({
+            where: {
+                id: auctionItemId,
+            },
+            data: {
+                startingPrice: startingPrice,
+            },
+        });
+    };
+
+    async updateAuctionProductIds(auctionId: string): Promise<void> {
+        try {
+            // Retrieve products with SOLD status
+            const soldProducts = await prisma.product.findMany({
+                where: {
+                    auctionId: auctionId,
+                    status: ProductStatus.SOLD,
+                },
+                select: { id: true },
+            });
+
+            // Retrieve products with CANCELLED status
+            const cancelledProducts = await prisma.product.findMany({
+                where: {
+                    auctionId: auctionId,
+                    status: ProductStatus.CANCELLED,
+                },
+                select: { id: true },
+            });
+
+            // Retrieve products that are neither SOLD nor CANCELLED (i.e., unsold)
+            const unsoldProducts = await prisma.product.findMany({
+                where: {
+                    auctionId: auctionId,
+                    status: {
+                        notIn: [ProductStatus.SOLD, ProductStatus.CANCELLED],
+                    },
+                },
+                select: { id: true },
+            });
+
+            // Map the product objects to an array of product IDs
+            const soldProductIds = soldProducts.map((p) => p.id);
+            const cancelledProductIds = cancelledProducts.map((p) => p.id);
+            const unsoldProductIds = unsoldProducts.map((p) => p.id);
+
+            // Update the auction record with the new product ID arrays
+            await prisma.auction.update({
+                where: { id: auctionId },
+                data: {
+                    soldProductIds,
+                    cancelledProductIds,
+                    unsoldProductIds,
+                },
+            });
+
+            logger.info(
+                `Auction ${auctionId} updated with ${soldProductIds.length} sold, ${cancelledProductIds.length} cancelled, and ${unsoldProductIds.length} unsold product IDs.`
+            );
+        } catch (error) {
+            logger.error(
+                `Error updating auction product IDs for auction ${auctionId}:`,
+                error
+            );
+            throw error;
+        }
+    }
+    async updateAuctionProductCounts(auctionId: string): Promise<void> {
+        try {
+            // Count the number of products with status SOLD for the given auction
+            const soldCount = await prisma.product.count({
+                where: {
+                    auctionId: auctionId,
+                    status: ProductStatus.SOLD,
+                },
+            });
+
+            // Count the number of products that do NOT have status SOLD (all other statuses)
+            const unsoldCount = await prisma.product.count({
+                where: {
+                    auctionId: auctionId,
+                    status: { not: ProductStatus.SOLD },
+                },
+            });
+
+            // Update the auction record with the new sold and unsold counts
+            await prisma.auction.update({
+                where: { id: auctionId },
+                data: {
+                    soldCount: soldCount,
+                    unsoldCount: unsoldCount,
+                } as Prisma.AuctionUncheckedUpdateInput,
+            });
+
+            logger.info(
+                `Auction ${auctionId} updated: soldCount=${soldCount}, unsoldCount=${unsoldCount}.`
+            );
+        } catch (error) {
+            logger.error(
+                `Error updating auction counts for auction ID ${auctionId}:`,
+                error
+            );
+            throw error;
         }
     }
 }

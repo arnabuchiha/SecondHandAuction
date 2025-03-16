@@ -488,11 +488,16 @@ export class AuctionEngine {
                 previousAuctionMeta.activeIndex > -1
             ) {
                 calculatedStartingPrice +=
-                    auctionData && auctionData.additionalPrice
+                    auctionData &&
+                    (auctionData.additionalPrice
                         ? auctionData.additionalPrice / 100
-                        : 0;
+                        : 0) +
+                        auctionData.operationalCost / 100;
             }
-
+            await this.auctionService.updateAuctionItemPrice(
+                activeAuctionItem.id,
+                calculatedStartingPrice
+            );
             // Build new auction metadata for the next product
             //CHANGE STATUS FROM AVAILABLE TO QUEUED
             const newAuctionMeta: AuctionMeta = {
@@ -505,7 +510,9 @@ export class AuctionEngine {
                 originalPrice: calculatedStartingPrice,
                 currentPrice: calculatedStartingPrice,
                 decrementPrice: auctionData.decrementPrice,
-                minimumPrice: activeAuctionItem.product.minPrice,
+                minimumPrice:
+                    activeAuctionItem.product.minPrice +
+                    auctionData.operationalCost / 100,
                 status: "QUEUED",
                 roundNumber: 0,
                 decrementInterval: auctionData.decrementInterval,
@@ -729,6 +736,9 @@ export class AuctionEngine {
                 roomId,
                 updatedAuctionStatus
             );
+
+            //Update sold unsold count
+            await this.auctionService.updateAuctionProductIds(roomId);
 
             logger.info(`Auction ended successfully in room ${roomId}.`);
 
