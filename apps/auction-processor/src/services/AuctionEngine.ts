@@ -737,9 +737,8 @@ export class AuctionEngine {
                 updatedAuctionStatus
             );
 
-
-            //Update sold unsold count 
-            await this.auctionService.updateAuctionProductCounts(roomId);
+            //Update sold unsold count
+            await this.auctionService.updateAuctionProductIds(roomId);
 
             logger.info(`Auction ended successfully in room ${roomId}.`);
 
