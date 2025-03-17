@@ -491,8 +491,7 @@ export class AuctionEngine {
                     auctionData &&
                     (auctionData.additionalPrice
                         ? auctionData.additionalPrice / 100
-                        : 0) +
-                        auctionData.operationalCost / 100;
+                        : 0);
             }
             await this.auctionService.updateAuctionItemPrice(
                 activeAuctionItem.id,
@@ -625,7 +624,7 @@ export class AuctionEngine {
                         (auctionMetaLiveData.decrementPrice / 100);
 
                 // If we've reached or passed the minimum price without a bid, mark UNSOLD and move on
-                if (updatedPrice <= auctionMetaLiveData.minimumPrice) {
+                if (updatedPrice < auctionMetaLiveData.minimumPrice) {
                     auctionMetaLiveData.lastItemSold = false;
                     // set AuctionMeta lastItemSold to false
                     await this.auctionMetadataService.updateAuctionMeta(
