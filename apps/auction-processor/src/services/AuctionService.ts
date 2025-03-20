@@ -99,9 +99,14 @@ class AuctionService {
      * Update Auction Items in Cache for auction start
      * @param auctionId
      */
+    
     insertAuctionItemsInCache = async (auctionId: string) => {
         const sortedAuctions: AuctionItemWithDetails[] = [];
-
+        /*
+        This sorting order is maintained here.
+        Auctions are fetched according to the sections and even within the section, we try to maintain
+        the max price item first. We insert the auction item in cache according to the  order specified.
+        */
         try {
             await this.insertAuctionInCache(auctionId);
             const results = await Promise.all(

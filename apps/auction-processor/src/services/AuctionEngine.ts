@@ -61,6 +61,8 @@ export class AuctionEngine {
         this.redisEventHandler.attachListeners();
 
         this.redisClientInstance = this.redisCacheService.getClient();
+
+        //Using redlock to prevent any kind of race condition
         this.redlock = new Redlock([this.redisClientInstance], {
             driftFactor: 0.01,
             retryCount: 3,
@@ -139,6 +141,12 @@ export class AuctionEngine {
 
             // Manually acquire the lock (no retry to fail fast if lock is held)
             // If another user has the lock, this call will throw immediately.
+
+            /*
+            Once the lock is acquired for a given key(here key is having a unique
+            listingId which identifies which listing was the bid for. If again one more user tries to
+            make a bid for the same listing then the lock won't allow it. Hence, preventing the race condition
+            */
             lock = await this.redlock.acquire(
                 [redisLockKey],
                 lockDuration, // fallback TTL
@@ -150,6 +158,8 @@ export class AuctionEngine {
 
             // Extract fields
             const { listingId, auctionId } = bidderMeta;
+
+            //Checking multiple conditions before declaring the bid as a valid one.
 
             // 1. Fetch auction listings
             const auctionListings =
@@ -428,6 +438,12 @@ export class AuctionEngine {
                 `Preparing next product in room ${roomId} for auction ${auctionId}.`
             );
 
+            /*
+            Set Interval is used to trigger event which provide regular updates of the new price
+            Once the product is sold or the min threshold is reached we need to clear the previous interval
+            as no more regular updates for that product would be required
+            */
+
             this.clearExistingInterval(roomId);
 
             // Get the last known auction metadata to find out which product we finished with
@@ -529,6 +545,13 @@ export class AuctionEngine {
 
             //Verification
             //Added NEW TIMEOUT HERE
+
+            /*
+            if there is a change in listing section then we need to use 
+            intervalBetweenSections 
+            else 
+            we use intervalBetweenProducts
+            */
 
             let delayTimer = delayOptions.intervalBetweenProducts;
             if (
@@ -642,7 +665,7 @@ export class AuctionEngine {
                         auctionId,
                         auctionMetaLiveData.activeIndex
                     );
-                    //uncomment this
+
                     await this.prepareNextProductInRoomIdWithDelay(
                         roomId,
                         auctionId,
@@ -656,7 +679,7 @@ export class AuctionEngine {
                     return;
                 }
 
-                // If we haven't reached the minimum price, decrement round number and update price
+                // If we haven't reached the minimum price, increment round number and update price
                 const updatedRoundNumber = auctionMetaLiveData.roundNumber + 1;
                 const newMetaForPublishing: AuctionMeta = {
                     ...auctionMetaLiveData,
@@ -705,6 +728,10 @@ export class AuctionEngine {
      *
      * @param roomId - The ID of the room where the auction is held.
      */
+
+    /*
+    isForced is true if the admin tries to trigger the auctionEnd via the specified endpoint
+    */
     public async triggerAuctionEnd(
         roomId: string,
         isForced: boolean = false
