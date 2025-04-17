@@ -1,123 +1,129 @@
 import { Server, Socket } from "socket.io";
 import { redisPub, redisSub } from "../config/redis";
-import { RedisCacheService } from "./RedisCacheService";
+import { CacheService } from "./CacheService";
 import AuctionService from "./AuctionService";
 import { RedisPubSubService } from "./RedisPubSubService";
 import { logger } from "./Logger";
 import { CurrentAuctionMeta } from "../types/interfaceTypes";
 import { ClerkExpressRequireAuth } from "@clerk/clerk-sdk-node";
 import {
-  clerkAuthSocketMiddleware,
-  roleMiddleware,
+    clerkAuthSocketMiddleware,
+    roleMiddleware,
 } from "../middleware/socketClerkAuth";
 import { UserRole } from "@prisma/client";
 import prisma from "../config/prisma";
 require("dotenv").config();
 
 class SocketService {
-  private readonly _io: Server;
-  private redisCacheService: RedisCacheService;
-  private auctionService: AuctionService;
-  private redisPubSubService: RedisPubSubService;
+    private readonly _io: Server;
+    private redisCacheService: CacheService;
+    private auctionService: AuctionService;
+    private redisPubSubService: RedisPubSubService;
 
-  constructor() {
-    logger.info("Initializing Socket Server...");
-    this.redisCacheService = new RedisCacheService();
-    this.auctionService = new AuctionService();
-    this._io = new Server({
-      cors: {
-        allowedHeaders: ["*"],
-        origin: "*",
-      },
-    });
+    constructor() {
+        logger.info("Initializing Socket Server...");
+        this.redisCacheService = new CacheService();
+        this.auctionService = new AuctionService();
+        this._io = new Server({
+            cors: {
+                allowedHeaders: ["*"],
+                origin: "*",
+            },
+        });
 
-    this.redisPubSubService = new RedisPubSubService(this._io);
+        this.redisPubSubService = new RedisPubSubService(this._io);
 
-    this.redisPubSubService.initSubscription();
-  }
+        this.redisPubSubService.initSubscription();
+    }
 
-  /**
-   * Initializes Socket.IO event listeners
-   */
-  public initListeners() {
-    logger.info("Initializing socket event listeners...");
-    this._io.use(clerkAuthSocketMiddleware);
+    /**
+     * Initializes Socket.IO event listeners
+     */
+    public initListeners() {
+        logger.info("Initializing socket event listeners...");
+        this._io.use(clerkAuthSocketMiddleware);
 
-    this._io.on("connect", (socket: any) => {
-      console.log("new client", socket.data.user);
-      logger.info(`New client connected: ${socket.id}`);
-      this.setupSocketHandlers(socket);
-    });
-  }
+        this._io.on("connect", (socket: any) => {
+            console.log("new client", socket.data.user);
+            logger.info(`New client connected: ${socket.id}`);
+            this.setupSocketHandlers(socket);
+        });
+    }
 
-  private setupSocketHandlers(socket: Socket) {
-    socket.on("joinRoom", async (roomID: string) => {
-      // Fetch auction status first
-      const auction = await prisma.auction.findUnique({
-        where: { id: roomID },
-        select: { status: true }, // Fetch only the status field
-      });
-  
-      if (!auction) {
-        return socket.emit(`${roomID}|ERROR`, { message: "Auction not found" });
-      }
-  
-      // Check if the auction is completed or canceled
-      if (["COMPLETED", "CANCELLED"].includes(auction.status)) {
-         socket.emit(`${roomID}|REQUEST_INFO`, { auctionStatus: auction.status });
-      }
-      else{
-      // Otherwise, fetch metadata and auction details
-      const metadata = await this.handleJoinRoom(socket, roomID);
-      socket.emit(`${roomID}|REQUEST_INFO`, metadata);
-      }
-      socket.emit(
-        `${roomID}|AUCTION_DETAILS`,
-        await this.auctionService.getAuctionItems(roomID),
-      );
-    });
-  
-    socket.on(`PLACE_BID`, async (bidderMeta: any) => {
-      const buyer = await prisma.buyer.findFirst({
-        where: {
-          user: {
-            clerkId: socket.data.user,
-          },
-        },
-      });
-  
-      if (!buyer) return null;
-  
-      await this.redisPubSubService.publishBid(
-        `${bidderMeta.auctionId}|PLACE_BID`,
-        JSON.stringify({ ...bidderMeta, userId: buyer.userId }),
-      );
-    });
-  }
-  
-  /**
-   * Handles client joining a specific room
-   * @param socket - The client's socket instance
-   * @param roomID - The room ID the client wants to join
-   */
-  private async handleJoinRoom(socket: Socket, roomID: string) {
-    console.log(`Client ${socket.id} is joining room: ${roomID}`);
-    socket.join(roomID); // Adds the client to the specified room
+    private setupSocketHandlers(socket: Socket) {
+        socket.on("joinRoom", async (roomID: string) => {
+            // Fetch auction status first
+            const auction = await prisma.auction.findUnique({
+                where: { id: roomID },
+                select: { status: true }, // Fetch only the status field
+            });
 
-    const metadata: CurrentAuctionMeta | null =
-      await this.redisCacheService.get(`currentAuctionMeta:${roomID}`);
-    return metadata
-      ? { ...metadata, timeElapsed: Date.now() - metadata.listingLastRefreshed }
-      : null;
-  }
+            if (!auction) {
+                return socket.emit(`${roomID}|ERROR`, {
+                    message: "Auction not found",
+                });
+            }
 
-  /**
-   * Getter for the Socket.IO server instance
-   * @returns {Server} - The Socket.IO server instance
-   */
-  get io(): Server {
-    return this._io;
-  }
+            // Check if the auction is completed or canceled
+            if (["COMPLETED", "CANCELLED"].includes(auction.status)) {
+                socket.emit(`${roomID}|REQUEST_INFO`, {
+                    auctionStatus: auction.status,
+                });
+            } else {
+                // Otherwise, fetch metadata and auction details
+                const metadata = await this.handleJoinRoom(socket, roomID);
+                socket.emit(`${roomID}|REQUEST_INFO`, metadata);
+            }
+            socket.emit(
+                `${roomID}|AUCTION_DETAILS`,
+                await this.auctionService.getAuctionItems(roomID)
+            );
+        });
+
+        socket.on(`PLACE_BID`, async (bidderMeta: any) => {
+            const buyer = await prisma.buyer.findFirst({
+                where: {
+                    user: {
+                        clerkId: socket.data.user,
+                    },
+                },
+            });
+
+            if (!buyer) return null;
+
+            await this.redisPubSubService.publishBid(
+                `${bidderMeta.auctionId}|PLACE_BID`,
+                JSON.stringify({ ...bidderMeta, userId: buyer.userId })
+            );
+        });
+    }
+
+    /**
+     * Handles client joining a specific room
+     * @param socket - The client's socket instance
+     * @param roomID - The room ID the client wants to join
+     */
+    private async handleJoinRoom(socket: Socket, roomID: string) {
+        console.log(`Client ${socket.id} is joining room: ${roomID}`);
+        socket.join(roomID); // Adds the client to the specified room
+
+        const metadata: CurrentAuctionMeta | null =
+            await this.redisCacheService.get(`currentAuctionMeta:${roomID}`);
+        return metadata
+            ? {
+                  ...metadata,
+                  timeElapsed: Date.now() - metadata.listingLastRefreshed,
+              }
+            : null;
+    }
+
+    /**
+     * Getter for the Socket.IO server instance
+     * @returns {Server} - The Socket.IO server instance
+     */
+    get io(): Server {
+        return this._io;
+    }
 }
 
 export default SocketService;

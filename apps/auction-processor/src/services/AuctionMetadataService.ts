@@ -1,39 +1,39 @@
-import { RedisCacheService } from "./RedisCacheService";
+import { CacheService } from "./CacheService";
 import {
-  AuctionMeta,
-  Listing,
-  AuctionCache,
+    AuctionMeta,
+    Listing,
+    AuctionCache,
 } from "../interfaces/interfaceTypes";
 import { currentAuctionMeta } from "../cache";
 
 export class AuctionMetadataService {
-  constructor(private cacheService: RedisCacheService) {}
+    constructor(private cacheService: CacheService) {}
 
-  async getCurrentAuctionMeta(roomId: string): Promise<AuctionMeta | null> {
-    return await this.cacheService.get<AuctionMeta>(
-      // `currentAuctionMeta_${roomId}`,
-      `currentAuctionMeta:${roomId}`,
-    );
-  }
-
-  public async insertAuctionMetaForDay(auctionId: string) {
-    try {
-      await this.cacheService.set(
-        `currentAuctionMeta:${auctionId}`,
-        currentAuctionMeta,
-      );
-
-      return true;
-    } catch (err) {
-      console.error(err);
-      return false;
+    async getCurrentAuctionMeta(roomId: string): Promise<AuctionMeta | null> {
+        return await this.cacheService.get<AuctionMeta>(
+            // `currentAuctionMeta_${roomId}`,
+            `currentAuctionMeta:${roomId}`
+        );
     }
-  }
 
-  updateAuctionMeta = async (auctionMeta: AuctionMeta) => {
-    await this.cacheService.set(
-      `currentAuctionMeta:${auctionMeta.auctionId}`,
-      auctionMeta,
-    );
-  };
+    public async insertAuctionMetaForDay(auctionId: string) {
+        try {
+            await this.cacheService.set(
+                `currentAuctionMeta:${auctionId}`,
+                currentAuctionMeta
+            );
+
+            return true;
+        } catch (err) {
+            console.error(err);
+            return false;
+        }
+    }
+
+    updateAuctionMeta = async (auctionMeta: AuctionMeta) => {
+        await this.cacheService.set(
+            `currentAuctionMeta:${auctionMeta.auctionId}`,
+            auctionMeta
+        );
+    };
 }

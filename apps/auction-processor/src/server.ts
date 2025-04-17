@@ -5,7 +5,7 @@ import { AuctionEngine } from "./services/AuctionEngine";
 import { logger } from "./services/Logger";
 import router from "./routes/auctionRoute";
 import { Request, Response } from "express";
-import { RedisCacheService } from "./services/RedisCacheService";
+import { CacheService } from "./services/CacheService";
 import AuctionService from "./services/AuctionService";
 import { AuctionMetadataService } from "./services/AuctionMetadataService";
 import { SchedulerService } from "./services/SchedularService";
@@ -14,7 +14,7 @@ import prisma from "./config/prisma";
 
 class AuctionProcessor {
     private server: http.Server;
-    private readonly redisCacheService: RedisCacheService;
+    private readonly redisCacheService: CacheService;
     private readonly auctionService: AuctionService;
     private auctionEngine: AuctionEngine;
     private schedulerService: SchedulerService;
@@ -22,7 +22,7 @@ class AuctionProcessor {
     private auctionMetadataService: AuctionMetadataService;
     constructor() {
         this.server = http.createServer(app);
-        this.redisCacheService = new RedisCacheService();
+        this.redisCacheService = new CacheService();
 
         this.auctionService = new AuctionService(this.redisCacheService);
         this.auctionEngine = new AuctionEngine(

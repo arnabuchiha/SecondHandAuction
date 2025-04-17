@@ -9,7 +9,7 @@ import {
 } from "@prisma/client";
 import prisma from "../config/prisma";
 import { logger } from "./Logger";
-import { RedisCacheService } from "./RedisCacheService";
+import { CacheService } from "./CacheService";
 import { AuctionMeta, BidderMeta } from "../interfaces/interfaceTypes";
 import { AuctionItemWithDetails } from "../types/auctionTypes";
 import { UTCDate } from "@date-fns/utc";
@@ -39,7 +39,7 @@ export interface AuctionItemWithProduct {
 
 class AuctionService {
     private orderService: OrderService;
-    constructor(private cacheService: RedisCacheService) {
+    constructor(private cacheService: CacheService) {
         this.orderService = new OrderService();
     }
 

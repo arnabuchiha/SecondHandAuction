@@ -5,7 +5,7 @@ import {
     Listing,
 } from "../interfaces/interfaceTypes";
 import { logger } from "./Logger";
-import { RedisCacheService } from "./RedisCacheService";
+import { CacheService } from "./CacheService";
 import { RedisEventHandler } from "./RedisEventHandler";
 import { AuctionMetadataService } from "./AuctionMetadataService";
 import AuctionService from "./AuctionService";
@@ -13,6 +13,7 @@ import { Auction, AuctionStatus, ProductStatus } from "@prisma/client";
 import Redis from "ioredis";
 import Redlock from "redlock";
 import SellerService from "./SellerService";
+import { createLock, Lock } from "../config/MutexLock";
 
 interface DelayOptions {
     intervalBetweenProducts: number;
@@ -37,11 +38,11 @@ export class AuctionEngine {
     private readonly redisClientInstance: Redis;
     private readonly auctionMetadataService: AuctionMetadataService;
     private readonly intervalCache: Record<string, NodeJS.Timeout>;
-    private readonly redlock: Redlock;
+    private readonly mutexLock: Lock;
     private readonly sellerServiceInstance: SellerService;
 
     constructor(
-        private readonly redisCacheService: RedisCacheService,
+        private readonly redisCacheService: CacheService,
         private auctionService: AuctionService
     ) {
         logger.info("Initializing Auction Server...");
@@ -61,13 +62,7 @@ export class AuctionEngine {
         this.redisEventHandler.attachListeners();
 
         this.redisClientInstance = this.redisCacheService.getClient();
-        this.redlock = new Redlock([this.redisClientInstance], {
-            driftFactor: 0.01,
-            retryCount: 3,
-            retryDelay: 1000,
-            retryJitter: 200,
-            automaticExtensionThreshold: 500,
-        });
+        this.mutexLock = createLock();
 
         // Cache to store intervals per room (to handle price decrement intervals)
         this.intervalCache = {};
@@ -127,7 +122,7 @@ export class AuctionEngine {
     }
 
     private handlePlaceBid = async (roomId: string, bidderMeta: BidderMeta) => {
-        const redisLockKey = `lock:auction:${bidderMeta.listingId}`;
+        const lockKey = `lock:auction:${bidderMeta.listingId}`;
         const lockDuration = 5000; // 5 seconds as a fallback
 
         let lock: any = null;
@@ -139,14 +134,7 @@ export class AuctionEngine {
 
             // Manually acquire the lock (no retry to fail fast if lock is held)
             // If another user has the lock, this call will throw immediately.
-            lock = await this.redlock.acquire(
-                [redisLockKey],
-                lockDuration, // fallback TTL
-                {
-                    retryCount: 0,
-                    retryDelay: 0,
-                }
-            );
+            lock = await this.mutexLock.acquireOrFail(lockKey, lockDuration);
 
             // Extract fields
             const { listingId, auctionId } = bidderMeta;
@@ -248,7 +236,7 @@ export class AuctionEngine {
         } catch (error: any) {
             // If we failed to acquire the lock (e.g., another user owns it),
             // redlock throws an error (usually "ExecutionError" or similar).
-            if (error.name === "ExecutionError") {
+            if (error.message === "ExecutionError") {
                 logger.warn(
                     `Failed to acquire lock for listing ${bidderMeta.listingId}. Another user likely already placed a bid.`
                 );
