@@ -2,17 +2,18 @@ import http from "http";
 import app from "./app";
 import SSEService from "./services/SSEService";
 import SocketService from "./services/socket";
+import { logger } from "./services/Logger";
 
 const server = http.createServer(app);
 
 async function init() {
-  console.log("start");
+  logger.info("start");
   const socketService = new SocketService();
 
   socketService.io.attach(server);
 
   server.listen(process.env.PORT, () => {
-    console.log(`Server is running on port ${process.env.PORT}`);
+    logger.info(`Server is running on port ${process.env.PORT}`);
   });
 
   socketService.initListeners();
@@ -20,8 +21,8 @@ async function init() {
 
 init()
   .then(() => {
-    console.log(`Server is running on port ${process.env.PORT}`);
+    logger.info(`Server is running on port ${process.env.PORT}`);
   })
   .catch((err) => {
-    console.log(err);
+    logger.error(err);
   });
