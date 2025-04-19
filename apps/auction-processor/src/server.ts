@@ -54,6 +54,10 @@ class AuctionProcessor {
         }
     }
     private initializeRoutes() {
+        /*
+        For Schedulling auction at a given date and time 
+        */
+
         router.post("/schedule", async (req: Request, res: Response) => {
             try {
                 const { auctionId, startTime } = req.body;
@@ -72,6 +76,10 @@ class AuctionProcessor {
             }
         });
 
+        /*
+        For Deleting an already scheduled auction
+        */
+
         router.delete(
             "/schedule/:auctionId",
             async (req: Request, res: Response) => {
@@ -89,7 +97,9 @@ class AuctionProcessor {
                 }
             }
         );
-
+        /*
+        For Getting the list of the scheduled auction
+        */
         router.get("/schedules", async (req: Request, res: Response) => {
             try {
                 const schedules =
@@ -119,6 +129,10 @@ class AuctionProcessor {
                 });
             }
         });
+        /*
+        For starting the given auctionId
+        */
+
         router.get("/start/:auctionId", async (req: any, res: any) => {
             console.log("started auction!!");
             try {
@@ -146,6 +160,10 @@ class AuctionProcessor {
             }
         });
 
+        /*
+        For triggering the auction end manually
+        */
+
         router.get(
             "/end/:auctionId",
             async (req: Request, res: Response): Promise<any> => {
@@ -171,6 +189,12 @@ class AuctionProcessor {
             }
         );
     }
+
+    /*
+
+    If due to some reason the server crashes and then restarts then we try to preserve the auction state
+    within the db/Redis Cache and using that we try to resume the auction from the point where it stopped.
+    */
     private async auctionEngineRecovery() {
         try {
             await this.schedulerService.loadScheduledAuctions();
