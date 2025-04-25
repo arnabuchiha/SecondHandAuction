@@ -20,6 +20,7 @@
     "@clerk/clerk-sdk-node": "^5.0.69",
     "@date-fns/utc": "^2.1.0",
     "@dotenvx/dotenvx": "^1.25.1",
+    "@faker-js/faker": "^9.7.0",
     "@keyv/mongo": "^3.0.1",
     "@prisma/client": "^5.22.0",
     "@types/ioredis": "4.28.10",

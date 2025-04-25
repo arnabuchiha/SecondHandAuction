@@ -18,6 +18,9 @@ async function main() {
     return;
   }
 
+  const { count: deletedOrders } = await prisma.order.deleteMany({
+    where: { auctionId: { in: auctionIds } },
+  });
 
   const { count: deletedItems } = await prisma.auctionItem.deleteMany({
     where: { auctionId: { in: auctionIds } },
