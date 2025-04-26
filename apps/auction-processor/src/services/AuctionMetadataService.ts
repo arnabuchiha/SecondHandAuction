@@ -31,9 +31,13 @@ export class AuctionMetadataService {
     }
 
     updateAuctionMeta = async (auctionMeta: AuctionMeta) => {
+        console.log("Updating auction meta for",auctionMeta)
         await this.cacheService.set(
             `currentAuctionMeta:${auctionMeta.auctionId}`,
             auctionMeta
         );
+    };
+    deleteAuctionMeta = async (auctionId: string) => {
+        await this.cacheService.delete(`currentAuctionMeta:${auctionId}`);
     };
 }

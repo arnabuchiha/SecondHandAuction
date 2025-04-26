@@ -36,7 +36,7 @@ async function main() {
   });
 
   console.log(
-    `Deleted ${deletedItems} items, ${deletedAuctions} auctions, and ${deletedProducts} dummy products.`
+    `Deleted ${deletedOrders} orders, ${deletedItems} items, ${deletedAuctions} auctions, and ${deletedProducts} dummy products.`
   );
 }
 

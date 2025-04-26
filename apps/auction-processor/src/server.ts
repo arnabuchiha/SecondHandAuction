@@ -112,6 +112,20 @@ class AuctionProcessor {
                 });
             }
         });
+        router.get("/ongoing-auctions", async (req: Request, res: Response) => {
+            try {
+                const ongoingAuctions =
+                    await this.redisCacheService.get<
+                        string[] | undefined
+                    >("ongoingAuctions");
+                res.status(200).json(ongoingAuctions);
+            } catch (error) {
+                res.status(500).json({
+                    message: "Failed to get schedules",
+                    error: error,
+                });
+            }
+        });
         router.get("/update-schedules", async (req: Request, res: Response) => {
             try {
                 const schedules =

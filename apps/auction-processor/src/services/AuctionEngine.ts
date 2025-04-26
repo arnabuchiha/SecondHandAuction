@@ -739,7 +739,7 @@ export class AuctionEngine {
 
             await this.auctionService.deleteAuctionItemsFromCacheAndDB(roomId);
             await this.auctionService.removeOngoingAuction(roomId);
-
+            await this.auctionMetadataService.deleteAuctionMeta(roomId);
             const updatedAuctionStatus: AuctionStatus = isForced
                 ? "CANCELLED"
                 : "COMPLETED";
