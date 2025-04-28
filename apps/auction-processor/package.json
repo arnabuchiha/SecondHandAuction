@@ -22,6 +22,7 @@
     "@dotenvx/dotenvx": "^1.25.1",
     "@faker-js/faker": "^9.7.0",
     "@keyv/mongo": "^3.0.1",
+    "@keyv/redis": "^4.3.4",
     "@prisma/client": "^5.22.0",
     "@types/ioredis": "4.28.10",
     "@types/node-schedule": "^2.1.7",

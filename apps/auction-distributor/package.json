@@ -20,6 +20,7 @@
     "@clerk/clerk-sdk-node": "^5.0.69",
     "@dotenvx/dotenvx": "^1.25.1",
     "@keyv/mongo": "^3.0.1",
+    "@keyv/redis": "^4.3.4",
     "@prisma/client": "^5.22.0",
     "@types/ioredis": "4.28.10",
     "cache-manager": "^6.4.2",
