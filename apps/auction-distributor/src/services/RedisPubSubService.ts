@@ -47,6 +47,7 @@ export class RedisPubSubService {
         PRODUCT_UNSOLD: "PRODUCT_UNSOLD",
         MAIN_AUCTION_STARTED: "MAIN_AUCTION_STARTED",
         MAIN_AUCTION_ENDED: "MAIN_AUCTION_ENDED",
+        MAIN_AUCTION_CANCELLED: "MAIN_AUCTION_CANCELLED",
       };
 
       // Determine event suffix and construct the event name
@@ -65,6 +66,7 @@ export class RedisPubSubService {
         case "PRODUCT_UNSOLD":
         case "MAIN_AUCTION_STARTED":
         case "MAIN_AUCTION_ENDED":
+        case "MAIN_AUCTION_CANCELLED":
         case "PREPARING_NEXT_ITEM":
           this._io.to(roomID).emit(eventName, parsedMessage);
           if (eventSuffix === "MAIN_AUCTION_STARTED") {

@@ -1,49 +1,54 @@
-import Redis from "ioredis";
-require("dotenv").config();
-export class RedisCacheService {
-    private redis: Redis;
-    isLocal = process.env.NODE_ENV === "local";
-    constructor() {
-        const redisURI = `${this.isLocal ? "redis" : "rediss"}://${process.env.REDIS_USERNAME}:${process.env.REDIS_PASSWORD}@${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
+import cache from "../config/CacheManagerConfig";
 
-        const redisOptions = {
-            maxRetriesPerRequest: null,
-            ...(!this.isLocal && { tls: { rejectUnauthorized: false } }),
-        };
-        this.redis = new Redis(redisURI, redisOptions);
-    }
+export class CacheService {
+    constructor() {}
 
-    getClient(): Redis {
-        return this.redis;
+    // getClient is deprecated; cache-manager doesn't expose a raw client
+    getClient(): any {
+        return cache;
     }
 
     /**
-     * Sets a value in Redis.
+     * Sets a value in Cache.
      * Automatically serializes objects to JSON.
-     * @param key - Redis key
+     * @param key - Cache key
      * @param value - Value to store
      */
-    async set<T>(key: string, value: T): Promise<void> {
+    async set<T>(key: string, value: T, ttl?: number): Promise<void> {
         try {
-            const serializedValue = JSON.stringify(value);
-            await this.redis.set(key, serializedValue);
+            await cache.set(key, value, ttl);
             console.log(`Data successfully set for key: ${key}`);
         } catch (error) {
             console.error(`Error setting data for key ${key}:`, error);
             throw error;
         }
     }
-
     /**
-     * Gets a value from Redis.
+     * Sets a value in all stores of Cache.
+     * Automatically serializes objects to JSON.
+     * @param key - Cache key
+     * @param value - Value to store
+     */
+    async setAll<T>(key: string, value: T, ttl?: number): Promise<void> {
+        try {
+            await cache.set(key, value, ttl);
+            await cache.stores[1].set(key, value, ttl);
+            console.log(`Data successfully set for key: ${key}`);
+        } catch (error) {
+            console.error(`Error setting data for key ${key}:`, error);
+            throw error;
+        }
+    }
+    /**
+     * Gets a value from Cache.
      * Automatically deserializes JSON strings into objects.
-     * @param key - Redis key
+     * @param key - Cache key
      * @returns The stored value or null if not found
      */
     async get<T>(key: string): Promise<T | null> {
         try {
-            const data = await this.redis.get(key);
-            return data ? JSON.parse(data) : null;
+            const data = await cache.get<T>(key);
+            return data ?? null;
         } catch (error) {
             console.error(`Error retrieving data for key ${key}:`, error);
             throw error;
@@ -52,7 +57,7 @@ export class RedisCacheService {
 
     /**
      * Gets a nested value from a stored object  using a dot-separated path.
-     * @param key - Redis key
+     * @param key - Cache key
      * @param path - Dot-separated path to the nested property
      * @returns The nested value or undefined if not found
      */
@@ -82,7 +87,7 @@ export class RedisCacheService {
     /**
      * Updates a nested value in a stored object.
      * If the key does not exist, it will throw an error.
-     * @param key - Redis key
+     * @param key - Cache key
      * @param path - Dot-separated path to the nested property
      * @param newValue - New value for the nested property
      */
@@ -95,7 +100,7 @@ export class RedisCacheService {
             const data = await this.get<any>(key);
 
             if (!data) {
-                throw new Error(`Key ${key} not found in Redis.`);
+                throw new Error(`Key ${key} not found in Cache.`);
             }
 
             const keys = path.split(".");
@@ -127,12 +132,12 @@ export class RedisCacheService {
     }
 
     /**
-     * Deletes a key from Redis.
-     * @param key - Redis key
+     * Deletes a key from Cache.
+     * @param key - Cache key
      */
     async delete(key: string): Promise<void> {
         try {
-            await this.redis.del(key);
+            await cache.del(key);
             console.log(`Successfully deleted key: ${key}`);
         } catch (error) {
             console.error(`Error deleting key ${key}:`, error);
@@ -141,10 +146,10 @@ export class RedisCacheService {
     }
 
     /**
-     * Disconnect from Redis.
+     * Disconnect from Cache.
      */
     async disconnect(): Promise<void> {
-        await this.redis.quit();
-        console.log("Disconnected from Redis.");
+        // No-op for cache-manager/Keyv
+        console.log("Disconnected from cache-manager (noop for Keyv).");
     }
 }

@@ -1,5 +1,5 @@
 import Redis from "ioredis";
-import { RedisCacheService } from "../services/RedisCacheService";
+import { CacheService } from "../services/CacheService";
 require("dotenv").config();
 
 const isLocal = process.env.NODE_ENV === "local";
@@ -13,6 +13,6 @@ const redisOptions = {
 
 const redisSub = new Redis(redisURI, redisOptions);
 const redisPub = new Redis(redisURI, redisOptions);
-const redisCache = new RedisCacheService();
+const redisCache = new CacheService();
 
 export { redisSub, redisPub, redisCache };
