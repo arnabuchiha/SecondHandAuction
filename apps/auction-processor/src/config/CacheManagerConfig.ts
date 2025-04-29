@@ -5,7 +5,7 @@ import KeyvMongo from "@keyv/mongo";
 import KeyvRedis from "@keyv/redis";
 const isLocal = process.env.NODE_ENV === "local";
 
-const redisURI = `${isLocal ? "redis" : "rediss"}://${process.env.REDIS_USERNAME}:${process.env.REDIS_PASSWORD}@${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
+const redisURI = `${isLocal ? "redis" : "redis"}://${process.env.REDIS_USERNAME}:${process.env.REDIS_PASSWORD}@${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
 
 const redisSettings = {
   maxRetriesPerRequest: null,
@@ -17,7 +17,7 @@ const redisOptions = {
 
   socket: {
     retryStrategy: (retries: number) => Math.min(retries * 50, 500),
-    tls: !isLocal, // Enable TLS if you need to connect over SSL
+    tls: false, // Enable TLS if you need to connect over SSL
   },
 };
 
