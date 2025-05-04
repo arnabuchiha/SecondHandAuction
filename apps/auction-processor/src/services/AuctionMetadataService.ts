@@ -28,25 +28,49 @@ export class AuctionMetadataService {
     try {
       let auctionMeta = currentAuctionMeta;
       if (isRecovery) {
-        const auctionItemIds =
-          await this.auctionService.getAuctionItemIds(auctionId);
+        const auctionItemIds = await this.auctionService.getAuctionItemIds(auctionId);
         if (auctionItemIds) {
+          let found = false;
           for (let index = 0; index < auctionItemIds.length; index++) {
             const element = auctionItemIds[index];
-            const auctionItem =
-              await this.auctionService.getAuctionItem(element);
+            const auctionItem = await this.auctionService.getAuctionItem(element);
             if (!auctionItem) continue;
             if (
               auctionItem?.product.status !== ProductStatus.SOLD &&
               auctionItem?.product.status !== ProductStatus.UNSOLD
             ) {
+              const auctionData = await this.auctionService.getAuctionInfoById(auctionId);
+              if (!auctionData) throw new Error("No auction data found");
               auctionMeta = {
-                ...currentAuctionMeta,
-                maxIndex: index + 1,
                 activeIndex: index - 1,
+                maxIndex: auctionItemIds.length - 1,
+                listingId: auctionItem.id,
+                auctionId: auctionId,
+                listingLastRefreshed: Date.now(),
+                timeElapsed: 0,
+                originalPrice: auctionItem.startingPrice,
+                currentPrice: auctionItem.startingPrice,
+                decrementPrice: auctionData.decrementPrice,
+                minimumPrice: auctionItem.product.minPrice + auctionData.operationalCost / 100,
+                status: "QUEUED",
+                roundNumber: 0,
+                decrementInterval: auctionData.decrementInterval,
+                sellerRating: 0,
+                lastItemSold: false,
+                qualification: auctionItem.product.qualification,
               };
+              found = true;
               break;
             }
+          }
+          if (!found) {
+            auctionMeta = {
+              ...currentAuctionMeta,
+              activeIndex: auctionItemIds.length - 1,
+              maxIndex: auctionItemIds.length - 1,
+              auctionId,
+              status: "COMPLETED",
+            };
           }
         }
         console.log("Recovery Auction Meta:", auctionMeta);
