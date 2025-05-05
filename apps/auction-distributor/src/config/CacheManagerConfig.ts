@@ -8,22 +8,22 @@ const isLocal = process.env.NODE_ENV === "local";
 const redisURI = `${isLocal ? "redis" : "redis"}://${process.env.REDIS_USERNAME}:${process.env.REDIS_PASSWORD}@${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`;
 
 const redisSettings = {
-  maxRetriesPerRequest: null,
-  ...(!isLocal && { tls: { rejectUnauthorized: false } }),
+    maxRetriesPerRequest: null,
+    ...(!isLocal && { tls: { rejectUnauthorized: false } }),
 };
 
 const redisOptions = {
-  url: redisURI,
+    url: redisURI,
 
-  socket: {
-    retryStrategy: (retries: number) => Math.min(retries * 50, 500),
-    tls: false, // Enable TLS if you need to connect over SSL
-  },
+    socket: {
+        retryStrategy: (retries: number) => Math.min(retries * 50, 500),
+        tls: false, // Enable TLS if you need to connect over SSL
+    },
 };
 
 const cache = createCache({
-  stores: [new Keyv({ store: new KeyvRedis(redisOptions) })],
-  nonBlocking: true,
+    stores: [new Keyv({ store: new KeyvRedis(redisOptions) })],
+    nonBlocking: true,
 });
 
 export default cache;
