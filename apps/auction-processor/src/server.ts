@@ -11,6 +11,8 @@ import { AuctionMetadataService } from "./services/AuctionMetadataService";
 import { SchedulerService } from "./services/SchedularService";
 import { AuctionStatus } from "@prisma/client";
 import prisma from "./config/prisma";
+import { KeyVRedisClient } from "./config/CacheManagerConfig";
+import { redisPub } from "./config/redis";
 
 class AuctionProcessor {
     private server: http.Server;
@@ -34,9 +36,17 @@ class AuctionProcessor {
             this.redisCacheService
         );
 
-        this.auctionEngineRecovery().then((r) => {
-            logger.info(r);
+        // this.auctionEngineRecovery().then((r) => {
+        //     logger.info(r);
+        // });
+        KeyVRedisClient.connect();
+        KeyVRedisClient.on("ready", () => {
+            logger.warn("Redis Client Connected! Starting Ongoing auctions!!");
+            this.auctionEngineRecovery().then((r) => {
+                logger.info(r);
+            });
         });
+
         this.initializeRoutes();
     }
     public async init() {
@@ -213,17 +223,9 @@ class AuctionProcessor {
     */
     private async auctionEngineRecovery() {
         try {
-            await this.schedulerService.loadScheduledAuctions();
+            // await this.schedulerService.loadScheduledAuctions();
 
-            const ongoingAuctions =
-                await this.auctionService.getOngoingAuctions();
-            if (!ongoingAuctions || ongoingAuctions.length === 0) {
-                return;
-            } else {
-                ongoingAuctions.forEach((auctionId) => {
-                    this.auctionEngine.startAuctionInRoom(auctionId, auctionId);
-                });
-            }
+            await this.auctionEngine.recoverOngoingAuction();
         } catch (error) {
             logger.error(`Recovery error: ${error}`);
         }

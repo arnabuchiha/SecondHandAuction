@@ -128,7 +128,21 @@ export class AuctionEngine {
             logger.error(`Error in startAuctionInRoom: ${error}`);
         }
     }
-
+    public recoverOngoingAuction = async () => {
+        try {
+            const ongoingAuctions =
+                await this.auctionService.getOngoingAuctions();
+            if (!ongoingAuctions || ongoingAuctions.length === 0) {
+                return;
+            } else {
+                ongoingAuctions.forEach((auctionId) => {
+                    this.startAuctionInRoom(auctionId, auctionId);
+                });
+            }
+        } catch (error) {
+            logger.error(error);
+        }
+    };
     private handlePlaceBid = async (roomId: string, bidderMeta: BidderMeta) => {
         const lockKey = `lock:auction:${bidderMeta.listingId}`;
         const lockDuration = 5000; // 5 seconds as a fallback
