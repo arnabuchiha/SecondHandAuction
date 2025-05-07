@@ -165,10 +165,7 @@ class AuctionProcessor {
                             "Invalid or missing 'auctionId'. It must be a string.",
                     });
                 }
-                await this.auctionService.updateAuctionStatusByRoomId(
-                    auctionId,
-                    AuctionStatus.ONGOING
-                );
+            
                 await this.schedulerService.unscheduleAuction(auctionId);
                 await this.auctionEngine.startAuctionInRoom(
                     auctionId,

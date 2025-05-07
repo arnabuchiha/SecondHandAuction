@@ -116,6 +116,11 @@ export class AuctionEngine {
                 return;
             }
 
+            await this.auctionService.updateAuctionStatusByRoomId(
+              auctionId,
+              AuctionStatus.ONGOING
+          );
+
             // Notify clients that the auction has started
             await this.redisEventHandler.publishAuctionStart(roomId);
 
@@ -751,7 +756,8 @@ export class AuctionEngine {
             if (!isForced)
                 // Notify all clients that the auction has ended
                 await this.redisEventHandler.publishAuctionEnd(roomId);
-            else await this.redisEventHandler.publishAuctionCancel(roomId);
+            else 
+            await this.redisEventHandler.publishAuctionCancel(roomId);
             //TODO: update the auction status based on isForced flag
             // update the remaining auction item to cancelled in case the auction is forced
 
