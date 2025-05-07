@@ -12,6 +12,7 @@ import {
 } from "../middleware/socketClerkAuth";
 import { UserRole } from "@prisma/client";
 import prisma from "../config/prisma";
+import { KeyVRedisClient } from "../config/CacheManagerConfig";
 require("dotenv").config();
 
 class SocketService {
@@ -47,6 +48,15 @@ class SocketService {
             console.log("new client", socket.data.user);
             logger.info(`New client connected: ${socket.id}`);
             this.setupSocketHandlers(socket);
+        });
+        KeyVRedisClient.on("reconnecting", async () => {
+            logger.error(
+                "Redis server disconnect. Probable crash! Reconnecting..."
+            );
+            this._io.emit(
+                `SERVER_DOWN`,
+                JSON.stringify({ message: "Redis server disconnected" })
+            );
         });
     }
 
