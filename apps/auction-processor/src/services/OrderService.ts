@@ -27,6 +27,20 @@ class OrderService {
             logger.error("No buyer found for user: " + userId);
             return;
         }
+
+
+        const existingOrder = await prisma.order.findFirst({
+            where: {
+                productID: auctionItem.product.id
+            }
+        });
+
+        if (existingOrder) {
+            logger.error(`Order already exists for product ${auctionItem.product.id}`);
+            throw new Error("An order already exists for this product");
+        }
+
+
         await prisma.order.create({
             data: {
                 buyerUserId: buyer.id,

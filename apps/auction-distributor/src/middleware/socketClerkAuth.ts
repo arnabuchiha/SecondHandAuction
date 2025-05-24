@@ -18,6 +18,11 @@ export const clerkAuthSocketMiddleware = async (
     if (!token) {
       return next(new Error("Authorization token is missing"));
     }
+
+    // if (!['borenbaat', 'agrimeatworld'].includes(application)) {
+    //   return next(new Error("Invalid application"));
+    // }
+
     const verifiedToken = await verifyToken(token, {
       secretKey:
         application == "borenbaat"
@@ -27,11 +32,31 @@ export const clerkAuthSocketMiddleware = async (
     });
     console.log("verifiedToken", verifiedToken);
     socket.data.user = verifiedToken.sub;
+
+    // socket.on('disconnect', (reason) => {
+    //   console.log(`Socket disconnected: ${reason}`);
+    //   // Let Socket.IO handle reconnection automatically
+    //   // Don't call socket.connect() here as it can cause issues
+    // });
+    
+    // socket.on('connect_error', (error) => {
+    //   console.error('Connection error:', error);
+    //   // Socket.IO will handle reconnection automatically with backoff
+    // });
+
+    // socket.on('reconnect_attempt', (attemptNumber) => {
+    //   console.log(`Reconnection attempt ${attemptNumber}`);
+    //   // Re-add auth token on reconnection attempts
+    //   socket.handshake.auth = { token, application };
+    // });
+    next();
   } catch (err) {
     console.error(err);
-  } finally {
-    next();
+    next(new Error('Authentication failed'));
   }
+  //  finally {
+  //   next();
+  // }
 };
 
 // Middleware to check the role of the user for Socket.IO
