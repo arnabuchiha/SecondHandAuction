@@ -435,6 +435,21 @@ class AuctionService {
         where: { id: auctionId },
         select: { operationalCost: true },
       });
+
+      //check for duplicate order
+      const existingOrder = await prisma.order.findFirst({
+        where: {
+            productID: auctionItem.product.id
+        }
+    });
+
+    if (existingOrder) {
+        logger.error(`Order already exists for product ${auctionItem.product.id}`);
+        throw new Error("An order already exists for this product");
+    }
+
+
+
       // Create the order with all required fields
       await prisma.order.create({
         data: {

@@ -165,12 +165,33 @@ class AuctionProcessor {
                             "Invalid or missing 'auctionId'. It must be a string.",
                     });
                 }
+
+                const auction = await prisma.auction.findUnique({
+                    where: { id: auctionId }
+                });
+
+                if (!auction) {
+                    return res.status(404).json({
+                        message: "Auction not found"
+                    });
+                }
+
+                if (auction.status === AuctionStatus.CANCELLED) {
+                    return res.status(400).json({
+                        message: "Cannot start a cancelled auction"
+                    });
+                }
+
+
             
                 await this.schedulerService.unscheduleAuction(auctionId);
                 await this.auctionEngine.startAuctionInRoom(
                     auctionId,
                     auctionId
                 );
+
+
+                
 
                 res.status(200).json({
                     message: "Auction started successfully.",
