@@ -49,7 +49,7 @@ class AuctionService {
       return auctionData;
       // return auctionData?.find((item) => item.id === auctionId) || null;
     } catch (err) {
-      logger.error("Error fetching auction info:", err);
+      logger.error(`Error fetching auction info: ${err}`);
       return null;
     }
   }
@@ -76,13 +76,13 @@ class AuctionService {
     return result;
   }
   updateAuction = async (auctionId: string, dateTime: Date) => {
-    logger.info("Auction updated successfully", dateTime);
+    logger.info(`Auction updated successfully: ${dateTime}`);
 
     const auction = await prisma.auction.update({
       data: { startTime: dateTime },
       where: { id: auctionId },
     });
-    logger.info("Auction updated successfully" + auction);
+    logger.info(`Auction updated successfully ${auction}`);
   };
 
   /**
@@ -130,7 +130,7 @@ class AuctionService {
       await this.cacheService.set("auctionItems:" + auctionId, auctionItemIds);
       return sortedAuctions;
     } catch (err) {
-      logger.error("Error fetching auction items:", err);
+      logger.error(`Error fetching auction items: ${err}`);
     }
   };
 
@@ -229,8 +229,8 @@ class AuctionService {
       return `Successfully queued ${updatedAuctionItems.length} auction items for auction ID: ${auctionId}.`;
     } catch (err) {
       logger.error(
-        `Error queuing auction items for auction ID: ${auctionId}`,
-        err
+        `Error queuing auction items for auction ID: ${auctionId}
+        :::${err}`
       );
       return `Error queuing auction items for auction ID: ${auctionId}.`;
     }
@@ -528,7 +528,7 @@ class AuctionService {
       );
       return true;
     } catch (error) {
-      logger.error(`Error updating auction status for ID ${auctionId}:`, error);
+      logger.error(`Error updating auction status for ID ${auctionId}:, ${error}`);
       return false;
     }
   };
@@ -581,8 +581,8 @@ class AuctionService {
       return updatedProducts.count;
     } catch (error) {
       logger.error(
-        `Error cancelling in-progress products for auction ID ${auctionId}:`,
-        error
+        `Error cancelling in-progress products for auction ID ${auctionId}:,
+        ${error}`
       );
       return 0;
     }
@@ -637,8 +637,8 @@ class AuctionService {
       );
     } catch (error) {
       logger.error(
-        `Error updating auction product IDs for auction ${auctionId}:`,
-        error
+        `Error updating auction product IDs for auction ${auctionId}:,
+        ${error}`
       );
       throw error;
     }
@@ -669,8 +669,8 @@ class AuctionService {
       );
     } catch (error) {
       logger.error(
-        `Error updating auction counts for auction ID ${auctionId}:`,
-        error
+        `Error updating auction counts for auction ID ${auctionId}:,
+        ${error}`
       );
       throw error;
     }

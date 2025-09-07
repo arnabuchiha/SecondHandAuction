@@ -87,7 +87,7 @@ export class RedisPubSubService {
                 }
             }
         } catch (error) {
-            logger.error("Failed to handle Redis message:", error);
+            logger.error("Failed to handle Redis message:");
         }
     }
     private handleProductSold(roomID: string, eventName: string, message: any) {

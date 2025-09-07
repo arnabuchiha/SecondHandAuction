@@ -538,7 +538,7 @@ export class AuctionEngine {
                 currentPrice: calculatedStartingPrice,
                 decrementPrice: auctionData.decrementPrice,
                 minimumPrice:
-                    activeAuctionItem.product.minPrice +
+                    activeAuctionItem.product.minPrice1 +
                     auctionData.operationalCost / 100,
                 status: "QUEUED",
                 roundNumber: 0,

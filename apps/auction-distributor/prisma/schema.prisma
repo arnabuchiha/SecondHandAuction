@@ -21,6 +21,11 @@ enum UserRole {
   DELIVERY
 }
 
+enum AnimalKind {
+  OLD
+  YOUNG
+}
+
 enum UserStatus {
   PENDING
   APPROVED
@@ -67,12 +72,20 @@ enum SellerType {
   LIVESTOCK_TRADER
 }
 
+enum Category {
+  OUDE_RAM
+  SCHAAP
+  OOI
+  RAM
+}
+
 model Seller {
   id                 String         @id @default(auto()) @map("_id") @db.ObjectId
   userId             String         @unique @db.ObjectId
   user               User           @relation(fields: [userId], references: [id])
   companyName        String
-  ubnNumber          String
+  ubnNumber          String         @unique
+  //TODO Needs to replaced with street,house...Refer Phase 2 Doc
   companyAddress     String
   kvkNumber          String
   vatNumber          String
@@ -83,9 +96,10 @@ model Seller {
   companyType        SellerType
   expectedQuantities Int[]          @default([0, 0])
   userStatus         UserStatus     @default(PENDING)
+  approvedOn         DateTime?
   language           Language       @default(NL)
   products           Product[]
-  avgRating          Float?         @default(5.0)
+  avgRating          Float?         @default(3.0)
   ratings            SellerRating[]
 }
 
@@ -125,6 +139,7 @@ model Buyer {
   expectedQuantities Int[]           @default([0, 0])
   activeBuyers       Int?
   userStatus         UserStatus      @default(PENDING)
+  approvedOn         DateTime?
   ratings            ProductRating[]
   orders             Order[]
   auctionItems       AuctionItem[]
@@ -133,10 +148,9 @@ model Buyer {
 }
 
 enum Gender {
-  SHEEP_MALE
-  SHEEP_FEMALE
-  LAMB_MALE
-  LAMB_FEMALE
+  M
+  V
+  O
 }
 
 enum Province {
@@ -158,8 +172,8 @@ enum ProductQualification {
   A
   B
   AX
-  M
   VZW
+  M
 }
 
 enum ProductStatus {
@@ -178,16 +192,18 @@ model Product {
   seller          Seller               @relation(fields: [sellerUserId], references: [userId])
   ubnNumber       String
   inrNumber       String               @unique
+  landCode        String?
   birthDate       DateTime
   gender          Gender
-  breed           String
+  animalKind      AnimalKind?
+  category        Category?
+  breed           String               @default("Sheep")
   breedDetails    Breed                @relation(fields: [breed], references: [name])
   qualification   ProductQualification
-  minPrice        Float                @default(0) //per kg
+  minPrice1       Float                @default(0) //per kg
+  minPrice2       Float                @default(0)
   estimatedWeight Float
   unit            String
-  province        Province
-  countryCode     String
   status          ProductStatus        @default(AVAILABLE)
   auctionId       String?              @db.ObjectId
   auction         Auction?             @relation(fields: [auctionId], references: [id])
@@ -223,7 +239,6 @@ model Auction {
   title                   String
   description             String
   startTime               DateTime
-  auctionCategory         Gender
   operationalCost         Int // in cents
   decrementInterval       Int // in seconds
   decrementPrice          Int // in cents
@@ -231,6 +246,7 @@ model Auction {
   additionalPrice         Int // in cents
   intervalBetweenProducts Int // in seconds
   intervalBetweenSections Int // in seconds
+  intervalBetweenRounds   Int
   status                  AuctionStatus @default(SCHEDULED)
   createdAt               DateTime      @default(now())
   updatedAt               DateTime      @updatedAt
@@ -243,14 +259,14 @@ model Auction {
 }
 
 model AuctionItem {
-  id                  String            @id @default(auto()) @map("_id") @db.ObjectId
-  auctionId           String            @db.ObjectId
-  auction             Auction           @relation(fields: [auctionId], references: [id])
-  productId           String            @db.ObjectId
-  product             Product           @relation(fields: [productId], references: [id])
+  id                  String    @id @default(auto()) @map("_id") @db.ObjectId
+  auctionId           String    @db.ObjectId
+  auction             Auction   @relation(fields: [auctionId], references: [id])
+  productId           String    @db.ObjectId
+  product             Product   @relation(fields: [productId], references: [id])
   startingPrice       Float // minPrice + operationalCost/100 + initialPrice/100 + (additionalPrice||0)/100 --Update this after starting auction if needed  
   endingPrice         Float //          minPrice + operationalCost/100       
-  roundNumber         Int               @default(0)
+  roundNumber         Int       @default(0)
   sellingPrice        Float? // startingPrice - (decrementPrice * round_number)/100
   winningBidderUserId String?   @db.ObjectId
   buyer               Buyer?    @relation(fields: [winningBidderUserId], references: [userId])
@@ -312,8 +328,8 @@ model Order {
   auctionId       String         @db.ObjectId
   auction         Auction        @relation(fields: [auctionId], references: [id])
   status          OrderStatus    @default(ORDER_PLACED)
-  operationCost   Float   
-  totalAmount      Float
+  operationCost   Float
+  totalAmount     Float
   deliveryDate    DateTime
   deliveryAddress String
   deliveryCost    Float
