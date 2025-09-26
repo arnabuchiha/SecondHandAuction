@@ -256,6 +256,7 @@ model Auction {
   soldProductIds          String[]
   unsoldProductIds        String[]
   cancelledProductIds     String[]
+  auctionRound Int @default(1) // 1 = first auction, 2 = second auction for unsold products
 }
 
 model AuctionItem {

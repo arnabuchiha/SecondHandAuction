@@ -139,5 +139,6 @@ export const currentAuctionMeta: AuctionMeta = {
   decrementIteration: 0,
   sellerRating: 0,
   lastItemSold:false,
-  qualification:'Q'
+  qualification:'Q',
+  currentRoundNumber: 1, // AuctionV2
 };

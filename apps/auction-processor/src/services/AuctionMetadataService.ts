@@ -58,6 +58,7 @@ export class AuctionMetadataService {
                 sellerRating: 0,
                 lastItemSold: false,
                 qualification: auctionItem.product.qualification,
+                currentRoundNumber: 1, // AuctionV2
               };
               found = true;
               break;

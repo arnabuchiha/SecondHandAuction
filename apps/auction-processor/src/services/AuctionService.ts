@@ -36,6 +36,43 @@ class AuctionService {
   constructor(private cacheService: CacheService) {
     this.orderService = new OrderService();
   }
+  //Added for AuctionV2
+ async updateProductStatusByAuctionItem(
+    auctionItemId: string,
+    status: ProductStatus
+  ): Promise<void> {
+    const ai = await prisma.auctionItem.findUnique({
+      where: { id: auctionItemId },
+      select: { productId: true },
+    });
+    if (!ai) return;
+    await prisma.product.update({
+      where: { id: ai.productId },
+      data: { status },
+    });
+  }
+
+  // Move all UNSOLD products to QUEUED --AuctionV2
+  async requeueUnsoldProductsToQueued(auctionId: string): Promise<number> {
+    const res = await prisma.product.updateMany({
+      where: { auctionId, status: ProductStatus.UNSOLD },
+      data:  { status: ProductStatus.QUEUED },
+    });
+    return res.count;
+  }
+
+  // For Round-2, drive only items whose product is QUEUED --AuctionV2
+  async getQueuedAuctionItemIds(auctionId: string): Promise<string[]> {
+    const rows = await prisma.auctionItem.findMany({
+      where: {
+        auctionId,
+        product: { status: ProductStatus.QUEUED },
+      },
+      select: { id: true },
+      orderBy: { createdAt: "asc" }, // or your existing ordering key
+    });
+    return rows.map(r => r.id);
+  }
 
   /**
    * Get auction data from Redis cache based on auctionId
@@ -404,6 +441,37 @@ class AuctionService {
       return null;
     }
   };
+
+   advanceAuctionRound = async(auctionId: string): Promise<number> => {
+  // read current round
+  const a = await prisma.auction.findUnique({
+    where: { id: auctionId },
+    select: { id: true, auctionRound: true },
+  });
+  if (!a) throw new Error(`Auction ${auctionId} not found`);
+
+  // business rule: only 2 rounds (R1 -> R2). If you have a maxRounds column, use that instead.
+  if (a.auctionRound >= 2) {
+    // no-op; already at last round
+    return a.auctionRound;
+  }
+
+  // optimistic, atomic update to avoid race conditions
+  const updated = await prisma.auction.update({
+    where: { id: auctionId },
+    data: { auctionRound: { increment: 1 } },
+    select: { auctionRound: true },
+  });
+
+  // cache sync
+  // await this.cacheService.set(`auction:${auctionId}`, {
+  //   ...(await this.cacheService.get(`auction:${auctionId}`)),
+  //   auctionRound: updated.auctionRound,
+  // });
+
+  logger.info(`Auction ${auctionId} advanced to round ${updated.auctionRound}`);
+  return updated.auctionRound;
+}
 
   /**
    * Mark AuctionItem sold in both cache and DB

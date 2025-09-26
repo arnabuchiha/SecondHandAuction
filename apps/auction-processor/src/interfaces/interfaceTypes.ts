@@ -65,6 +65,7 @@ export interface AuctionMeta {
   sellerRating:number;
   lastItemSold:boolean;
   qualification:string;
+  currentRoundNumber: 1 | 2; // AuctionV2
 }
 
 export interface Listing {
