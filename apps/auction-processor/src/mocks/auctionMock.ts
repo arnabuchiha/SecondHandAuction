@@ -80,7 +80,7 @@ async function main() {
     const itemsData = products.map((p) => ({
         auctionId: auction.id,
         productId: p.id,
-        roundNumber: 0,
+        decrementIteration: 0,
         startingPrice:
             p.minPrice1 +
             auction.operationalCost / 100 +

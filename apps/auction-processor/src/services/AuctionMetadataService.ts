@@ -53,7 +53,7 @@ export class AuctionMetadataService {
                 decrementPrice: auctionData.decrementPrice,
                 minimumPrice: auctionItem.product.minPrice1 + auctionData.operationalCost / 100,
                 status: "QUEUED",
-                roundNumber: 0,
+                decrementIteration: 0,
                 decrementInterval: auctionData.decrementInterval,
                 sellerRating: 0,
                 lastItemSold: false,

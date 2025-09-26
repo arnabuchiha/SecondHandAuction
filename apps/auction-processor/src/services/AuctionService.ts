@@ -21,7 +21,7 @@ export interface AuctionItemWithProduct {
   productId: string;
   startingPrice: number;
   endingPrice: number;
-  roundNumber: number;
+  decrementIteration: number;
   sellingPrice: number | null;
   winningBidderUserId: string | null;
   winningBidTime: Date | null;
@@ -359,7 +359,7 @@ class AuctionService {
           productId: true,
           startingPrice: true,
           endingPrice: true,
-          roundNumber: true,
+          decrementIteration: true,
           sellingPrice: true,
           winningBidderUserId: true,
           winningBidTime: true,

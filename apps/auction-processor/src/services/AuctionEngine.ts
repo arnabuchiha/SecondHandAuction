@@ -541,7 +541,7 @@ export class AuctionEngine {
                     activeAuctionItem.product.minPrice1 +
                     auctionData.operationalCost / 100,
                 status: "QUEUED",
-                roundNumber: 0,
+                decrementIteration: 0,
                 decrementInterval: auctionData.decrementInterval,
                 sellerRating: sellerRating,
                 lastItemSold: previousAuctionMeta.lastItemSold,
@@ -655,7 +655,7 @@ export class AuctionEngine {
 
                 const updatedPrice =
                     auctionMetaLiveData.originalPrice -
-                    auctionMetaLiveData.roundNumber *
+                    auctionMetaLiveData.decrementIteration *
                         (auctionMetaLiveData.decrementPrice / 100);
 
                 // If we've reached or passed the minimum price without a bid, mark UNSOLD and move on
@@ -692,12 +692,12 @@ export class AuctionEngine {
                 }
 
                 // If we haven't reached the minimum price, increment round number and update price
-                const updatedRoundNumber = auctionMetaLiveData.roundNumber + 1;
+                const updateddecrementIteration = auctionMetaLiveData.decrementIteration + 1;
                 const newMetaForPublishing: AuctionMeta = {
                     ...auctionMetaLiveData,
                     listingLastRefreshed: Date.now(),
                     currentPrice: updatedPrice,
-                    roundNumber: updatedRoundNumber,
+                    decrementIteration: updateddecrementIteration,
                 };
 
                 // Publish updated price to all clients
