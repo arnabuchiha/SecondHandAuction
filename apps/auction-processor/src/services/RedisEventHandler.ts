@@ -25,7 +25,7 @@ export class RedisEventHandler {
     subscribeToChannels() {
         redisSub.psubscribe("*|PLACE_BID", (err, count) => {
             if (err) {
-                logger.error("Failed to subscribe to pattern:", err);
+                logger.error(`Failed to subscribe to pattern: ${err}`);
                 return;
             }
             logger.info(
@@ -35,7 +35,7 @@ export class RedisEventHandler {
 
         redisSub.psubscribe("*|REQUEST_INFO", (err, count) => {
             if (err) {
-                logger.error("Failed to subscribe to REQUEST_INFO:", err);
+                logger.error(`Failed to subscribe to REQUEST_INFO: ${err}`);
             } else {
                 logger.info("Subscribed to 'REQUEST_INFO'");
             }

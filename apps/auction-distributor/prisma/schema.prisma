@@ -74,10 +74,10 @@ enum SellerType {
 }
 
 enum Category {
-  OUD_RAM
+  OUDE_RAM
   SCHAAP
   OOI
-  RAAM
+  RAM
 }
 
 model Seller {
@@ -257,6 +257,7 @@ model Auction {
   soldProductIds          String[]
   unsoldProductIds        String[]
   cancelledProductIds     String[]
+  auctionRound            Int           @default(1) // 1 = first auction, 2 = second auction for unsold products
 }
 
 model AuctionItem {
@@ -268,6 +269,7 @@ model AuctionItem {
   startingPrice       Float // minPrice + operationalCost/100 + initialPrice/100 + (additionalPrice||0)/100 --Update this after starting auction if needed  
   endingPrice         Float //          minPrice + operationalCost/100       
   roundNumber         Int       @default(0)
+  decrementIteration  Int       @default(0)
   sellingPrice        Float? // startingPrice - (decrementPrice * round_number)/100
   winningBidderUserId String?   @db.ObjectId
   buyer               Buyer?    @relation(fields: [winningBidderUserId], references: [userId])

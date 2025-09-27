@@ -77,7 +77,7 @@ export class SchedulerService {
       // Trigger auction engine
       await this.auctionEngine.startAuctionInRoom(auctionId, auctionId);
     } catch (error) {
-      logger.error(`Failed to start auction ${auctionId}:`, error);
+      logger.error(`Failed to start auction ${auctionId}: ${error}`);
     }
   }
 }

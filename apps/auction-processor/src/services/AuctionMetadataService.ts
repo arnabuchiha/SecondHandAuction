@@ -51,13 +51,14 @@ export class AuctionMetadataService {
                 originalPrice: auctionItem.startingPrice,
                 currentPrice: auctionItem.startingPrice,
                 decrementPrice: auctionData.decrementPrice,
-                minimumPrice: auctionItem.product.minPrice + auctionData.operationalCost / 100,
+                minimumPrice: auctionItem.product.minPrice1 + auctionData.operationalCost / 100,
                 status: "QUEUED",
-                roundNumber: 0,
+                decrementIteration: 0,
                 decrementInterval: auctionData.decrementInterval,
                 sellerRating: 0,
                 lastItemSold: false,
                 qualification: auctionItem.product.qualification,
+                currentRoundNumber: 1, // AuctionV2
               };
               found = true;
               break;

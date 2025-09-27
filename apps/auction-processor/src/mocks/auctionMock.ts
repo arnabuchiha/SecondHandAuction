@@ -4,8 +4,9 @@ import {
     Gender,
     ProductStatus,
     ProductQualification,
-    Province,
     Product,
+    AnimalKind,
+    Category,
 } from "@prisma/client";
 import { faker } from "@faker-js/faker";
 import * as dotenv from "dotenv";
@@ -26,7 +27,7 @@ async function main() {
             title: TEST_PREFIX + faker.lorem.words(3),
             description: TEST_PREFIX + faker.lorem.sentence(),
             startTime: faker.date.soon({ days: 7 }),
-            auctionCategory: gender,
+            // auctionCategory: gender,
             operationalCost: faker.number.int({ min: 50, max: 100 }),
             decrementInterval: faker.number.int({ min: 5, max: 10 }),
             decrementPrice: faker.number.int({ min: 10, max: 50 }),
@@ -34,6 +35,7 @@ async function main() {
             additionalPrice: faker.number.int({ min: 0, max: 100 }),
             intervalBetweenProducts: faker.number.int({ min: 2, max: 5 }),
             intervalBetweenSections: faker.number.int({ min: 2, max: 10 }),
+            intervalBetweenRounds:faker.number.int({ min: 2, max: 10 }),
             status: AuctionStatus.SCHEDULED,
         },
     });
@@ -53,16 +55,21 @@ async function main() {
                 sellerUserId,
                 ubnNumber: TEST_PREFIX + faker.string.uuid().slice(0, 10),
                 inrNumber: TEST_PREFIX + faker.string.uuid().slice(0, 10),
+                landCode:'test',
                 birthDate: faker.date.past({ years: 2 }),
                 gender: gender,
-                breed: faker.helpers.arrayElement(breeds).name,
+                animalKind:AnimalKind.OLD,
+                category:Category.OOI,
+                breed:"Sheep",
                 qualification: faker.helpers.enumValue(ProductQualification),
-                minPrice: faker.number.int({ min: 10, max: 30 }),
-                estimatedWeight: faker.number.int({ min: 5, max: 40 }),
+                minPrice1: faker.number.int({ min: 10, max: 30 }),
+                minPrice2:faker.number.int({ min: 5, max: 9 }),
+                estimatedWeight: faker.number.int({ min: 10, max: 40 }),
                 unit: "kg",
-                province: faker.helpers.enumValue(Province),
-                countryCode: "NL",
+                // province: faker.helpers.enumValue(Province),
+                // countryCode: "NL",
                 status: ProductStatus.IN_AUCTION,
+                finalWeight:faker.number.int({ min: 4, max: 10 }),
             },
         });
         products.push(product);
@@ -73,12 +80,12 @@ async function main() {
     const itemsData = products.map((p) => ({
         auctionId: auction.id,
         productId: p.id,
-        roundNumber: 0,
+        decrementIteration: 0,
         startingPrice:
-            p.minPrice +
+            p.minPrice1 +
             auction.operationalCost / 100 +
             auction.initialPrice / 100,
-        endingPrice: p.minPrice + auction.operationalCost / 100,
+        endingPrice: p.minPrice1 + auction.operationalCost / 100,
     }));
     await prisma.product.updateMany({
         where: { id: { in: products.map((p) => p.id) } },
