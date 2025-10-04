@@ -61,10 +61,11 @@ export interface AuctionMeta {
   minimumPrice: number;
   decrementInterval: number;
   status: string; // Assuming status can be one of these values
-  roundNumber: number;
+  decrementIteration: number;
   sellerRating:number;
   lastItemSold:boolean;
   qualification:string;
+  currentRoundNumber: 1 | 2; // AuctionV2
 }
 
 export interface Listing {
@@ -72,7 +73,7 @@ export interface Listing {
   productId: string;
   auctionId: string;
   startingPrice: number;
-  roundNumber: number;
+  decrementIteration: number;
   finalPrice: number;
   winningBidderUserId: string | null;
   winningBidTime: string | null;

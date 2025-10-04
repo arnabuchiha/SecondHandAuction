@@ -21,7 +21,7 @@ export interface AuctionItemWithProduct {
   productId: string;
   startingPrice: number;
   endingPrice: number;
-  roundNumber: number;
+  decrementIteration: number;
   sellingPrice: number | null;
   winningBidderUserId: string | null;
   winningBidTime: Date | null;
@@ -36,6 +36,43 @@ class AuctionService {
   constructor(private cacheService: CacheService) {
     this.orderService = new OrderService();
   }
+  //Added for AuctionV2
+ async updateProductStatusByAuctionItem(
+    auctionItemId: string,
+    status: ProductStatus
+  ): Promise<void> {
+    const ai = await prisma.auctionItem.findUnique({
+      where: { id: auctionItemId },
+      select: { productId: true },
+    });
+    if (!ai) return;
+    await prisma.product.update({
+      where: { id: ai.productId },
+      data: { status },
+    });
+  }
+
+  // Move all UNSOLD products to QUEUED --AuctionV2
+  async requeueUnsoldProductsToQueued(auctionId: string): Promise<number> {
+    const res = await prisma.product.updateMany({
+      where: { auctionId, status: ProductStatus.UNSOLD },
+      data:  { status: ProductStatus.QUEUED },
+    });
+    return res.count;
+  }
+
+  // For Round-2, drive only items whose product is QUEUED --AuctionV2
+  async getQueuedAuctionItemIds(auctionId: string): Promise<string[]> {
+    const rows = await prisma.auctionItem.findMany({
+      where: {
+        auctionId,
+        product: { status: ProductStatus.QUEUED },
+      },
+      select: { id: true },
+      orderBy: { createdAt: "asc" }, // or your existing ordering key
+    });
+    return rows.map(r => r.id);
+  }
 
   /**
    * Get auction data from Redis cache based on auctionId
@@ -49,7 +86,7 @@ class AuctionService {
       return auctionData;
       // return auctionData?.find((item) => item.id === auctionId) || null;
     } catch (err) {
-      logger.error("Error fetching auction info:", err);
+      logger.error(`Error fetching auction info: ${err}`);
       return null;
     }
   }
@@ -76,13 +113,13 @@ class AuctionService {
     return result;
   }
   updateAuction = async (auctionId: string, dateTime: Date) => {
-    logger.info("Auction updated successfully", dateTime);
+    logger.info(`Auction updated successfully: ${dateTime}`);
 
     const auction = await prisma.auction.update({
       data: { startTime: dateTime },
       where: { id: auctionId },
     });
-    logger.info("Auction updated successfully" + auction);
+    logger.info(`Auction updated successfully ${auction}`);
   };
 
   /**
@@ -130,7 +167,7 @@ class AuctionService {
       await this.cacheService.set("auctionItems:" + auctionId, auctionItemIds);
       return sortedAuctions;
     } catch (err) {
-      logger.error("Error fetching auction items:", err);
+      logger.error(`Error fetching auction items: ${err}`);
     }
   };
 
@@ -229,8 +266,8 @@ class AuctionService {
       return `Successfully queued ${updatedAuctionItems.length} auction items for auction ID: ${auctionId}.`;
     } catch (err) {
       logger.error(
-        `Error queuing auction items for auction ID: ${auctionId}`,
-        err
+        `Error queuing auction items for auction ID: ${auctionId}
+        :::${err}`
       );
       return `Error queuing auction items for auction ID: ${auctionId}.`;
     }
@@ -359,7 +396,7 @@ class AuctionService {
           productId: true,
           startingPrice: true,
           endingPrice: true,
-          roundNumber: true,
+          decrementIteration: true,
           sellingPrice: true,
           winningBidderUserId: true,
           winningBidTime: true,
@@ -404,6 +441,37 @@ class AuctionService {
       return null;
     }
   };
+
+   advanceAuctionRound = async(auctionId: string): Promise<number> => {
+  // read current round
+  const a = await prisma.auction.findUnique({
+    where: { id: auctionId },
+    select: { id: true, auctionRound: true },
+  });
+  if (!a) throw new Error(`Auction ${auctionId} not found`);
+
+  // business rule: only 2 rounds (R1 -> R2). If you have a maxRounds column, use that instead.
+  if (a.auctionRound >= 2) {
+    // no-op; already at last round
+    return a.auctionRound;
+  }
+
+  // optimistic, atomic update to avoid race conditions
+  const updated = await prisma.auction.update({
+    where: { id: auctionId },
+    data: { auctionRound: { increment: 1 } },
+    select: { auctionRound: true },
+  });
+
+  // cache sync
+  // await this.cacheService.set(`auction:${auctionId}`, {
+  //   ...(await this.cacheService.get(`auction:${auctionId}`)),
+  //   auctionRound: updated.auctionRound,
+  // });
+
+  logger.info(`Auction ${auctionId} advanced to round ${updated.auctionRound}`);
+  return updated.auctionRound;
+}
 
   /**
    * Mark AuctionItem sold in both cache and DB
@@ -528,7 +596,7 @@ class AuctionService {
       );
       return true;
     } catch (error) {
-      logger.error(`Error updating auction status for ID ${auctionId}:`, error);
+      logger.error(`Error updating auction status for ID ${auctionId}:, ${error}`);
       return false;
     }
   };
@@ -581,8 +649,8 @@ class AuctionService {
       return updatedProducts.count;
     } catch (error) {
       logger.error(
-        `Error cancelling in-progress products for auction ID ${auctionId}:`,
-        error
+        `Error cancelling in-progress products for auction ID ${auctionId}:,
+        ${error}`
       );
       return 0;
     }
@@ -637,8 +705,8 @@ class AuctionService {
       );
     } catch (error) {
       logger.error(
-        `Error updating auction product IDs for auction ${auctionId}:`,
-        error
+        `Error updating auction product IDs for auction ${auctionId}:,
+        ${error}`
       );
       throw error;
     }
@@ -669,8 +737,8 @@ class AuctionService {
       );
     } catch (error) {
       logger.error(
-        `Error updating auction counts for auction ID ${auctionId}:`,
-        error
+        `Error updating auction counts for auction ID ${auctionId}:,
+        ${error}`
       );
       throw error;
     }
