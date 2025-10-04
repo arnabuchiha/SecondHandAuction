@@ -194,7 +194,7 @@ model Product {
   ubnNumber       String
   inrNumber       String               @unique
   landCode        String?
-  birthDate       DateTime
+  birthDate       DateTime?
   gender          Gender
   animalKind      AnimalKind?
   category        Category?
@@ -214,6 +214,8 @@ model Product {
   ratings         ProductRating[]
   auctionItem     AuctionItem[]
   order           Order[]
+  isReadyForAuction Boolean? @default(false)
+
 }
 
 model ProductRating {
@@ -334,6 +336,7 @@ model Order {
   operationCost   Float
   totalAmount     Float
   deliveryDate    DateTime
+  round           Int            @default(1)
   deliveryAddress String
   deliveryCost    Float
   deliveryStatus  DeliveryStatus @default(PENDING)
