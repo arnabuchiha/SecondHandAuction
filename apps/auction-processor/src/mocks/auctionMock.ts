@@ -31,7 +31,7 @@ async function main() {
             // auctionCategory: gender,
             operationalCost: faker.number.int({ min: 50, max: 100 }),
             decrementInterval: faker.number.int({ min: 5, max: 10 }),
-            decrementPrice: faker.number.int({ min: 10, max: 50 }),
+            decrementPrice: faker.number.int({ min: 100, max: 150 }),
             initialPrice: faker.number.int({ min: 100, max: 200 }),
             additionalPrice: faker.number.int({ min: 0, max: 100 }),
             intervalBetweenProducts: faker.number.int({ min: 2, max: 5 }),
@@ -43,7 +43,7 @@ async function main() {
     console.log(` Created test auction ${auction.id}`);
 
     // decide how many dummy products to create
-    const numProducts = faker.number.int({ min: 10, max: 20 });
+    const numProducts = faker.number.int({ min: 3, max: 3 });
     const products: Product[] = [];
 
     // grab one breed name
@@ -58,7 +58,7 @@ async function main() {
                 sellerUserId,
                 ubnNumber: TEST_PREFIX + faker.string.uuid().slice(0, 10),
                 inrNumber: TEST_PREFIX + faker.string.uuid().slice(0, 10),
-                landCode: "test",
+                landCode: "NL",
                 birthDate: birthDate,
                 gender: gender,
                 animalKind: AnimalKind.OLD,

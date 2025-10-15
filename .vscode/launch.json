@@ -1,0 +1,31 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Debug Auction Processor (ts-node)",
+            "runtimeExecutable": "ts-node",
+            "program": "${workspaceFolder}/apps/auction-processor/src/server.ts",
+            "console": "integratedTerminal",
+            "sourceMaps": true,
+            "env": {
+                "PORT": "8006"
+            },
+            "skipFiles": ["<node_internals>/**"]
+        },
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Debug Auction Distributor (ts-node)",
+            "runtimeExecutable": "ts-node",
+            "program": "${workspaceFolder}/apps/auction-distributor/src/server.ts",
+            "console": "integratedTerminal",
+            "sourceMaps": true,
+            "env": {
+                "PORT": "8010"
+            },
+            "skipFiles": ["<node_internals>/**"]
+        }
+    ]
+}

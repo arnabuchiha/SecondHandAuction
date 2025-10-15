@@ -75,19 +75,25 @@ class SocketService {
             }
 
             // Check if the auction is completed or canceled
+            let metadata;
             if (["COMPLETED", "CANCELLED"].includes(auction.status)) {
+                metadata = await this.getMetadata(roomID);
                 socket.emit(`${roomID}|REQUEST_INFO`, {
                     auctionStatus: auction.status,
                 });
             } else {
                 // Otherwise, fetch metadata and auction details
-                const metadata = await this.handleJoinRoom(socket, roomID);
+                metadata = await this.handleJoinRoom(socket, roomID);
                 socket.emit(`${roomID}|REQUEST_INFO`, metadata);
             }
-            socket.emit(
-                `${roomID}|AUCTION_DETAILS`,
-                await this.auctionService.getAuctionItems(roomID)
-            );
+            if (metadata)
+                socket.emit(
+                    `${roomID}|AUCTION_DETAILS`,
+                    await this.auctionService.getAuctionItems(
+                        roomID,
+                        metadata.currentRoundNumber
+                    )
+                );
         });
 
         socket.on(`PLACE_BID`, async (bidderMeta: any) => {
@@ -117,6 +123,9 @@ class SocketService {
         console.log(`Client ${socket.id} is joining room: ${roomID}`);
         socket.join(roomID); // Adds the client to the specified room
 
+        return this.getMetadata(roomID);
+    }
+    private async getMetadata(roomID: String) {
         const metadata: CurrentAuctionMeta | null =
             await this.redisCacheService.get(`currentAuctionMeta:${roomID}`);
         return metadata
@@ -126,7 +135,6 @@ class SocketService {
               }
             : null;
     }
-
     /**
      * Getter for the Socket.IO server instance
      * @returns {Server} - The Socket.IO server instance
