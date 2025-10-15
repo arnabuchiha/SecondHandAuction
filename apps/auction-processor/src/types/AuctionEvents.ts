@@ -67,3 +67,12 @@ export interface PreparingNextItem extends BaseEvent {
         pauseTimer: number;
     };
 }
+
+export interface PreparingNextRound extends BaseEvent {
+    event: "PREPARING_NEXT_ROUND";
+    data: {
+        auctionStatus: "PAUSE";
+        msg: string;
+        pauseTimer: number;
+    };
+}

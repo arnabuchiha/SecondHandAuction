@@ -7,6 +7,7 @@ import {
     AuctionEndEvent,
     AuctionStartEvent,
     PreparingNextItem,
+    PreparingNextRound,
     PriceUpdateEvent,
     ProductSoldEvent,
     ProductUnSoldEvent,
@@ -136,6 +137,21 @@ export class RedisEventHandler {
         );
         await redisPub.publish(
             `${roomId}|PREPARING_NEXT_ITEM`,
+            JSON.stringify(event)
+        );
+    }
+    async publishPreparingRound(roomId: string) {
+        const event = createEvent<PreparingNextRound>(
+            "PREPARING_NEXT_ROUND",
+            roomId,
+            {
+                auctionStatus: "PAUSE",
+                msg: "Item was unsold",
+                pauseTimer: 10000,
+            }
+        );
+        await redisPub.publish(
+            `${roomId}|PREPARING_NEXT_ROUND`,
             JSON.stringify(event)
         );
     }
