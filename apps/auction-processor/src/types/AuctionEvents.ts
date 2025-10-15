@@ -71,7 +71,7 @@ export interface PreparingNextItem extends BaseEvent {
 export interface PreparingNextRound extends BaseEvent {
     event: "PREPARING_NEXT_ROUND";
     data: {
-        auctionStatus: "PAUSE";
+        auctionStatus: "ROUNDCHANGE";
         msg: string;
         pauseTimer: number;
     };

@@ -145,7 +145,7 @@ export class RedisEventHandler {
             "PREPARING_NEXT_ROUND",
             roomId,
             {
-                auctionStatus: "PAUSE",
+                auctionStatus: "ROUNDCHANGE",
                 msg: "Item was unsold",
                 pauseTimer: 10000,
             }

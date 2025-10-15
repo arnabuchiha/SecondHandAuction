@@ -879,6 +879,8 @@ export class AuctionEngine {
                 );
 
             if (requeued > 0) {
+                console.log("==> Round switch");
+                await this.redisEventHandler.publishPreparingRound(roomId);
                 //Interval between rounds
                 const gap = Math.max(0, auctionData.intervalBetweenRounds ?? 0);
                 if (gap > 0) await this.delay(gap * 1000);
@@ -888,14 +890,13 @@ export class AuctionEngine {
                     ...previousAuctionMeta,
                     currentRoundNumber: 2, // switch to Round-2
                     activeIndex: -1, // prepare() will advance to 0
-                    maxIndex: requeued - 1, // temporary; prepare() recalculates against fresh ids
+                    maxIndex: requeued, // temporary; prepare() recalculates against fresh ids
                     lastItemSold: false,
                     listingId: "",
                     listingLastRefreshed: Date.now(),
                     timeElapsed: 0,
                     decrementIteration: 0,
                 });
-                await this.redisEventHandler.publishPreparingRound(roomId);
                 await this.prepareNextProductInRoomIdWithDelay(
                     roomId,
                     auctionData.id,
