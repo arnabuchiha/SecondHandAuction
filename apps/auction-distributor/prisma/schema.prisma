@@ -187,35 +187,45 @@ enum ProductStatus {
   DELETED
 }
 
-model Product {
-  id              String               @id @default(auto()) @map("_id") @db.ObjectId
-  sellerUserId    String               @db.ObjectId
-  seller          Seller               @relation(fields: [sellerUserId], references: [userId])
-  ubnNumber       String
-  inrNumber       String               @unique
-  landCode        String?
-  birthDate       DateTime?
-  gender          Gender
-  animalKind      AnimalKind?
-  category        Category?
-  breed           String               @default("Sheep")
-  breedDetails    Breed                @relation(fields: [breed], references: [name])
-  qualification   ProductQualification
-  minPrice1       Float                @default(0) //per kg
-  minPrice2       Float                @default(0)
-  estimatedWeight Float
-  unit            String
-  status          ProductStatus        @default(AVAILABLE)
-  auctionId       String?              @db.ObjectId
-  auction         Auction?             @relation(fields: [auctionId], references: [id])
-  finalWeight     Float?
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
-  ratings         ProductRating[]
-  auctionItem     AuctionItem[]
-  order           Order[]
-  isReadyForAuction Boolean? @default(false)
+model Land {
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+  country  String
+  landCode String @unique
+  longCode String
+  numeric  Int
 
+  products Product[] // added opposite relation so Product.land is valid
+}
+
+model Product {
+  id                String               @id @default(auto()) @map("_id") @db.ObjectId
+  sellerUserId      String               @db.ObjectId
+  seller            Seller               @relation(fields: [sellerUserId], references: [userId])
+  ubnNumber         String
+  inrNumber         String               @unique
+  landCode          String?
+  birthDate         DateTime?
+  gender            Gender
+  animalKind        AnimalKind?
+  category          Category?
+  breed             String               @default("Sheep")
+  breedDetails      Breed                @relation(fields: [breed], references: [name])
+  qualification     ProductQualification
+  minPrice1         Float                @default(0) //per kg
+  minPrice2         Float                @default(0)
+  estimatedWeight   Float
+  unit              String
+  status            ProductStatus        @default(AVAILABLE)
+  auctionId         String?              @db.ObjectId
+  auction           Auction?             @relation(fields: [auctionId], references: [id])
+  finalWeight       Float?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  ratings           ProductRating[]
+  auctionItem       AuctionItem[]
+  order             Order[]
+  land              Land?                @relation(fields: [landCode], references: [landCode])
+  isReadyForAuction Boolean?             @default(false)
 }
 
 model ProductRating {
