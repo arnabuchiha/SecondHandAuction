@@ -87,7 +87,12 @@ model Seller {
   companyName        String
   ubnNumber          String         @unique
   //TODO Needs to replaced with street,house...Refer Phase 2 Doc
-  companyAddress     String
+  street             String
+  houseNumber        Int
+  suffix             String         @default("")
+  postalCode         String
+  province           Province
+  country            String         @default("NL")
   kvkNumber          String
   vatNumber          String
   bankAccountNumber  String
@@ -102,6 +107,7 @@ model Seller {
   products           Product[]
   avgRating          Float?         @default(3.0)
   ratings            SellerRating[]
+  land               Land           @relation(fields: [country], references: [landCode])
 }
 
 model SellerRating {
@@ -129,8 +135,12 @@ model Buyer {
   userId             String          @unique @db.ObjectId
   user               User            @relation(fields: [userId], references: [id])
   companyName        String
-  companyAddress     String
-  country            String
+  street             String
+  houseNumber        Int
+  suffix             String          @default("")
+  postalCode         String
+  province           Province
+  country            String          @default("NL")
   vatNumber          String
   kvkNumber          String
   contactPersonName  String
@@ -146,6 +156,7 @@ model Buyer {
   auctionItems       AuctionItem[]
   biddings           Bidding[]
   SellerRating       SellerRating[]
+  land               Land            @relation(fields: [country], references: [landCode])
 }
 
 enum Gender {
@@ -195,6 +206,8 @@ model Land {
   numeric  Int
 
   products Product[] // added opposite relation so Product.land is valid
+  sellers  Seller[]
+  buyers   Buyer[]
 }
 
 model Product {
