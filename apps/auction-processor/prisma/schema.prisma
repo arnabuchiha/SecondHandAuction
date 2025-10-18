@@ -107,7 +107,6 @@ model Seller {
   products           Product[]
   avgRating          Float?         @default(3.0)
   ratings            SellerRating[]
-  land               Land           @relation(fields: [country], references: [landCode])
 }
 
 model SellerRating {
@@ -156,7 +155,6 @@ model Buyer {
   auctionItems       AuctionItem[]
   biddings           Bidding[]
   SellerRating       SellerRating[]
-  land               Land            @relation(fields: [country], references: [landCode])
 }
 
 enum Gender {
@@ -198,18 +196,6 @@ enum ProductStatus {
   DELETED
 }
 
-model Land {
-  id       String @id @default(auto()) @map("_id") @db.ObjectId
-  country  String
-  landCode String @unique
-  longCode String
-  numeric  Int
-
-  products Product[] // added opposite relation so Product.land is valid
-  sellers  Seller[]
-  buyers   Buyer[]
-}
-
 model Product {
   id                String               @id @default(auto()) @map("_id") @db.ObjectId
   sellerUserId      String               @db.ObjectId
@@ -237,7 +223,6 @@ model Product {
   ratings           ProductRating[]
   auctionItem       AuctionItem[]
   order             Order[]
-  land              Land?                @relation(fields: [landCode], references: [landCode])
   isReadyForAuction Boolean?             @default(false)
 }
 
