@@ -138,7 +138,7 @@ model Buyer {
   houseNumber        Int
   suffix             String          @default("")
   postalCode         String
-  province           Province
+  province           String          @default("OTHERS")
   country            String          @default("NL")
   vatNumber          String
   kvkNumber          String
@@ -176,6 +176,7 @@ enum Province {
   ZUID_HOLLAND
   UTRECHT
   ZEELAND
+  OTHERS
 }
 
 enum ProductQualification {
