@@ -49,24 +49,71 @@ class AuctionService {
 
     // Move all UNSOLD products to QUEUED --AuctionV2
     async requeueUnsoldProductsToQueued(auctionId: string): Promise<number> {
-        const res = await prisma.product.updateMany({
-            where: { auctionId, status: ProductStatus.UNSOLD },
-            data: { status: ProductStatus.QUEUED },
+        // 1) Do DB changes atomically; only return identifiers
+        const { itemIds } = await prisma.$transaction(async (tx) => {
+            const unsoldItems = await tx.auctionItem.findMany({
+                where: { auctionId, product: { status: ProductStatus.UNSOLD } },
+                select: { id: true, productId: true },
+            });
+
+            if (unsoldItems.length === 0) {
+                return { itemIds: [] as string[] };
+            }
+
+            const itemIds = unsoldItems.map((i) => i.id);
+            const productIds = unsoldItems.map((i) => i.productId);
+
+            // Mark these auction items as Round-2 (idempotent)
+            await tx.auctionItem.updateMany({
+                where: { id: { in: itemIds } },
+                data: { roundNumber: 2 },
+            });
+
+            // Flip UNSOLD -> QUEUED (guard by status so it’s idempotent)
+            await tx.product.updateMany({
+                where: { id: { in: productIds }, status: ProductStatus.UNSOLD },
+                data: { status: ProductStatus.QUEUED },
+            });
+
+            return { itemIds };
         });
-        return res.count;
+
+        // 2) After commit, compute Round-2 ordering from the subset and write cache
+        if (!itemIds.length) {
+            await this.cacheService.set(`auctionItems2:${auctionId}`, []);
+            return 0;
+        }
+
+        const orderedIds = await this.buildOrderedIdsByQualification(
+            auctionId,
+            itemIds,
+            ProductStatus.QUEUED
+        );
+
+        await this.cacheService.set(`auctionItems2:${auctionId}`, orderedIds);
+
+        // 3) Refresh per-item cache so product.status shows QUEUED immediately
+        if (orderedIds.length) {
+            const updatedRound2Items = await prisma.auctionItem.findMany({
+                where: { id: { in: orderedIds } },
+                include: { product: true },
+            });
+            for (const ai of updatedRound2Items) {
+                ai.product.status = ProductStatus.QUEUED;
+                await this.cacheService.set(`auctionItem:${ai.id}`, ai);
+            }
+        }
+
+        return orderedIds.length;
     }
 
     // For Round-2, drive only items whose product is QUEUED --AuctionV2
     async getQueuedAuctionItemIds(auctionId: string): Promise<string[]> {
-        const rows = await prisma.auctionItem.findMany({
-            where: {
-                auctionId,
-                product: { status: ProductStatus.QUEUED },
-            },
-            select: { id: true },
-            orderBy: { createdAt: "asc" }, // or your existing ordering key
-        });
-        return rows.map((r) => r.id);
+        const auctionItemIds = await this.cacheService.get<string[]>(
+            `auctionItems2:${auctionId}`
+        );
+        if (auctionItemIds && auctionItemIds.length > 0) return auctionItemIds;
+        return [];
     }
 
     /**
@@ -168,7 +215,37 @@ class AuctionService {
             logger.error(`Error fetching auction items: ${err}`);
         }
     };
+    buildOrderedIdsByQualification = async (
+        auctionId: string,
+        allowedItemIds?: string[],
+        statusFilter?: ProductStatus
+    ): Promise<string[]> => {
+        const ordered: string[] = [];
+        const results = await Promise.all(
+            Object.entries(ProductQualification).map(([key, qualification]) =>
+                prisma.auctionItem.findMany({
+                    where: {
+                        auctionId,
+                        ...(allowedItemIds
+                            ? { id: { in: allowedItemIds } }
+                            : {}),
+                        product: {
+                            ...(statusFilter ? { status: statusFilter } : {}),
+                            qualification,
+                        },
+                    },
+                    orderBy: [
+                        { startingPrice: "desc" },
+                        { createdAt: "asc" }, // stable tie-breaker
+                    ],
+                    select: { id: true },
+                })
+            )
+        );
 
+        results.forEach((items) => ordered.push(...items.map((i) => i.id)));
+        return ordered;
+    };
     /**
      * Moves all `IN_AUCTION` products to `QUEUED` in the database
      * and caches only those updated auction items.
@@ -180,97 +257,132 @@ class AuctionService {
         auctionId: string,
         isRecovery: boolean = false
     ): Promise<string> {
-        const sortedAuctions: AuctionItemWithDetails[] = [];
-
         try {
             await this.insertAuctionInCache(auctionId);
 
-            let inAuctionItems: { id: string; productId: string }[] = [];
+            // 1) Detect current round from DB (cached auction has it too)
+            const auction = await prisma.auction.findUnique({
+                where: { id: auctionId },
+                select: { id: true, auctionRound: true },
+            });
+            const currentRound = auction?.auctionRound ?? 1;
 
-            if (!isRecovery) {
-                // Step 1: Fetch auction items with products in `IN_AUCTION` state
-                inAuctionItems = await prisma.auctionItem.findMany({
-                    where: {
-                        auctionId: auctionId,
-                        product: { status: ProductStatus.IN_AUCTION },
-                    },
-                    select: { id: true, productId: true },
-                });
+            // 2) Build the candidate set of auctionItem ids for this round
+            //    - R1: IN_AUCTION (unless recovery, we’ll still pick the same set but won’t update DB status)
+            //    - R2: QUEUED   (unsold moved to QUEUED earlier via requeueUnsoldProductsToQueued)
+            let candidateItems: { id: string; productId: string }[] = [];
 
-                if (inAuctionItems.length === 0) {
-                    logger.warn(
-                        `No auction items with IN_AUCTION status found for auction ID: ${auctionId}.`
-                    );
-                    return `No auction items were moved to QUEUED for auction ID: ${auctionId}.`;
-                }
-            } else {
-                inAuctionItems = await prisma.auctionItem.findMany({
-                    where: { auctionId: auctionId },
-                    select: { id: true, productId: true },
-                });
-            }
-            const productIdsToUpdate = inAuctionItems.map(
-                (item) => item.productId
-            );
-
-            // Step 2: Update the product status to QUEUED in the database
-            if (!isRecovery) {
-                const updatedProducts = await prisma.product.updateMany({
-                    where: { id: { in: productIdsToUpdate } },
-                    data: { status: ProductStatus.QUEUED },
-                });
-
-                if (updatedProducts.count === 0) {
-                    logger.warn(
-                        `No products were updated to QUEUED for auction ID: ${auctionId}.`
-                    );
-                    return `No products updated for auction ID: ${auctionId}.`;
-                }
-            }
-
-            // Step 3: Fetch updated auction items from DB
-            const results = await Promise.all(
-                Object.entries(ProductQualification).map(([key, value]) =>
-                    prisma.auctionItem.findMany({
-                        where: {
-                            id: { in: inAuctionItems.map((item) => item.id) },
-                            product: { qualification: value },
-                        },
-                        orderBy: { startingPrice: "desc" },
-                        include: { product: true },
-                    })
-                )
-            );
-
-            const updatedAuctionItems = results.flat();
-
-            const auctionItemIds = [];
-            for (const auctionItem of updatedAuctionItems) {
-                auctionItemIds.push(auctionItem.id);
-                // Ensure product status is QUEUED in cached object (skip if isRecovery)
+            if (currentRound === 1) {
                 if (!isRecovery) {
-                    auctionItem.product.status = ProductStatus.QUEUED;
+                    candidateItems = await prisma.auctionItem.findMany({
+                        where: {
+                            auctionId,
+                            product: { status: ProductStatus.IN_AUCTION },
+                        },
+                        select: { id: true, productId: true },
+                    });
+
+                    if (candidateItems.length === 0) {
+                        logger.warn(
+                            `No IN_AUCTION items found for round 1 (auction ${auctionId}).`
+                        );
+                        return `No auction items were moved to QUEUED for auction ID: ${auctionId}.`;
+                    }
+
+                    // 3) Move them to QUEUED in DB (only in live start, not on recovery)
+                    const updated = await prisma.product.updateMany({
+                        where: {
+                            id: { in: candidateItems.map((i) => i.productId) },
+                        },
+                        data: { status: ProductStatus.QUEUED },
+                    });
+                    if (updated.count === 0) {
+                        logger.warn(
+                            `Round 1 updateMany returned 0 for auction ${auctionId}.`
+                        );
+                        return `No products updated for auction ID: ${auctionId}.`;
+                    }
+                } else {
+                    // Recovery → do not mutate DB; just rehydrate all items for this auction
+                    candidateItems = await prisma.auctionItem.findMany({
+                        where: { auctionId },
+                        select: { id: true, productId: true },
+                    });
                 }
-                await this.cacheService.set(
-                    "auctionItem:" + auctionItem.id,
-                    auctionItem
+
+                // 4) Rebuild ROUND-1 ordering, but only include items that are now QUEUED
+                const allowedIds = candidateItems.map((i) => i.id);
+                const orderedIds = await this.buildOrderedIdsByQualification(
+                    auctionId,
+                    allowedIds,
+                    ProductStatus.QUEUED
                 );
+
+                // 5) Cache: per-item + the round-1 list
+                const updatedAuctionItems = await prisma.auctionItem.findMany({
+                    where: { id: { in: orderedIds } },
+                    include: { product: true },
+                });
+
+                for (const ai of updatedAuctionItems) {
+                    // ensure cached object shows QUEUED (on recovery they already are)
+                    ai.product.status = ProductStatus.QUEUED;
+                    await this.cacheService.set("auctionItem:" + ai.id, ai);
+                }
+
+                await this.cacheService.set(
+                    "auctionItems:" + auctionId,
+                    orderedIds
+                );
+
+                logger.info(
+                    `Queued ${orderedIds.length} items (Round 1) for auction ${auctionId}.`
+                );
+                return `Successfully queued ${orderedIds.length} auction items for auction ID: ${auctionId}.`;
             }
 
-            // Store the updated auction item IDs in cache
+            // === ROUND 2 ===
+            // At this point, UNSOLD from R1 should already be set to QUEUED (via requeueUnsoldProductsToQueued)
+            // For recovery, we do NOT touch DB — we just read & order QUEUED items.
+            const queuedItems = await prisma.auctionItem.findMany({
+                where: { auctionId, product: { status: ProductStatus.QUEUED } },
+                select: { id: true },
+            });
+            const round2Ids = queuedItems.map((i) => i.id);
+
+            // 6) Build ROUND-2 ordering (exact same grouping & sorting as R1)
+            const orderedRound2Ids = await this.buildOrderedIdsByQualification(
+                auctionId,
+                round2Ids,
+                ProductStatus.QUEUED
+            );
+
+            // 7) Cache per-item and the round-2 list key too (so recovery has a stable pointer)
+            const updatedRound2Items = await prisma.auctionItem.findMany({
+                where: { id: { in: orderedRound2Ids } },
+                include: { product: true },
+            });
+
+            for (const ai of updatedRound2Items) {
+                ai.product.status = ProductStatus.QUEUED;
+                await this.cacheService.set("auctionItem:" + ai.id, ai);
+            }
+
+            // Keep both lists:
+            // - auctionItems:<id>    → R1 view (kept for reference)
+            // - auctionItems2:<id>   → R2 list (what your engine reads for round 2 or what recovery can use)
             await this.cacheService.set(
-                "auctionItems:" + auctionId,
-                auctionItemIds
+                "auctionItems2:" + auctionId,
+                orderedRound2Ids
             );
 
             logger.info(
-                `Successfully queued ${updatedAuctionItems.length} auction items for auction ID: ${auctionId}.`
+                `Rebuilt Round 2 queue with ${orderedRound2Ids.length} items for auction ${auctionId}.`
             );
-            return `Successfully queued ${updatedAuctionItems.length} auction items for auction ID: ${auctionId}.`;
+            return `Successfully prepared ${orderedRound2Ids.length} Round-2 items for auction ID: ${auctionId}.`;
         } catch (err) {
             logger.error(
-                `Error queuing auction items for auction ID: ${auctionId}
-        :::${err}`
+                `Error queuing auction items for auction ID: ${auctionId} ::: ${err}`
             );
             return `Error queuing auction items for auction ID: ${auctionId}.`;
         }
@@ -307,7 +419,7 @@ class AuctionService {
 
         // Step 4: Delete auction items reference from cache
         await this.cacheService.delete(`auctionItems:${auctionId}`);
-
+        await this.cacheService.delete(`auctionItems2:${auctionId}`);
         // Step 5: Remove auction from cache (if necessary)
         await this.removeAuctionFromCache(auctionId);
     };
@@ -359,6 +471,17 @@ class AuctionService {
         );
         if (auctionItemIds && auctionItemIds.length > 0) return auctionItemIds;
         return [];
+    };
+    getAuctionRoundNumber = async (auctionId: string) => {
+        let roundNumber = await prisma.auction.findUnique({
+            select: {
+                auctionRound: true,
+            },
+            where: {
+                id: auctionId,
+            },
+        });
+        return roundNumber?.auctionRound;
     };
     getAuctionItem = async (auctionItemId: string) => {
         let auctionItem = await this.cacheService.get<AuctionItemWithDetails>(

@@ -446,199 +446,6 @@ export class AuctionEngine {
     }
 
     /**
-     * Prepares the next product to be auctioned in the room. This involves:
-     * 1. Stopping any price decrement interval of the previous product.
-     * 2. Checking if we've reached the last product; if so, end the auction.
-     * 3. Otherwise, start updating the next product's price at regular intervals.
-     *
-     * @param roomId - The ID of the room where the auction is held.
-     * @param auctionId - The ID of the auction.
-     */
-    // private async prepareNextProductInRoomId(
-    //     roomId: string,
-    //     auctionId: string,
-    //     delayOptions: DelayOptions
-    // ): Promise<void> {
-    //     try {
-    //         logger.debug(
-    //             `Preparing next product in room ${roomId} for auction ${auctionId}.`
-    //         );
-
-    //         /*
-    //         Set Interval is used to trigger event which provide regular updates of the new price
-    //         Once the product is sold or the min threshold is reached we need to clear the previous interval
-    //         as no more regular updates for that product would be required
-    //         */
-
-    //         this.clearExistingInterval(roomId);
-
-    //         // Get the last known auction metadata to find out which product we finished with
-    //         const previousAuctionMeta =
-    //             await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
-
-    //         if (!previousAuctionMeta) {
-    //             // let insertStatus =
-    //             //   await this.auctionMetadataService.insertAuctionMetaForDay(roomId);
-    //             // console.log("insert Status ---->", insertStatus);
-    //             logger.warn(
-    //                 `No previous auction meta found for room ${roomId}. Cannot proceed.`
-    //             );
-    //             return;
-    //         }
-
-    //         const auctionData =
-    //             await this.auctionService.getAuctionInfoById(auctionId);
-    //         if (!auctionData) {
-    //             logger.warn(`No auction data found for auctionId ${auctionId}`);
-    //             return;
-    //         }
-
-    //         // Fetch all the auction items and ensure the next product exists
-    //         // const auctionItemIds =
-    //         //     await this.auctionService.getAuctionItemIds(auctionId);
-    //         //AuctionV2
-    //         const currentRound = previousAuctionMeta.currentRoundNumber ?? 1;
-
-    //         const auctionItemIds =
-    //     currentRound === 2
-    //     ? await this.auctionService.getQueuedAuctionItemIds(auctionId)
-    //     : await this.auctionService.getAuctionItemIds(auctionId);
-
-    //         // if (
-    //         //     await this.checkAndHandleIfAuctionEnd(
-    //         //         roomId,
-    //         //         previousAuctionMeta,
-    //         //         auctionItemIds
-    //         //     )
-    //         // ) {
-    //         //     return;
-    //         // }
-
-    //         if (
-    //         await this.checkAndHandleIfAuctionEnd(
-    //             roomId,
-    //             previousAuctionMeta,
-    //             auctionItemIds,
-    //             auctionData
-    //         )
-    //         ) {
-    //         return; // handled: either started Round-2 or ended auction
-    //         }
-
-    //         // Move to the next product
-    //         const nextProductIndex = previousAuctionMeta.activeIndex + 1;
-
-    //         const activeAuctionItem = await this.auctionService.getAuctionItem(
-    //             auctionItemIds[nextProductIndex]
-    //         );
-    //         if (!activeAuctionItem) return;
-    //         // Fetch general auction data
-
-    //         const sellerUserId = activeAuctionItem.product.sellerUserId;
-    //         let sellerRating = 0;
-    //         if (sellerUserId) {
-    //             sellerRating =
-    //                 await this.sellerServiceInstance.getSellerRating(
-    //                     sellerUserId
-    //                 );
-    //         }
-
-    //         //check if last item was sold and add the extra price if LastItem was sold.
-    //         let calculatedStartingPrice = activeAuctionItem.startingPrice;
-    //         if (
-    //             previousAuctionMeta.lastItemSold &&
-    //             previousAuctionMeta.activeIndex > -1
-    //         ) {
-    //             calculatedStartingPrice +=
-    //                 auctionData &&
-    //                 (auctionData.additionalPrice
-    //                     ? auctionData.additionalPrice / 100
-    //                     : 0);
-    //         }
-    //         await this.auctionService.updateAuctionItemPrice(
-    //             activeAuctionItem.id,
-    //             calculatedStartingPrice
-    //         );
-    //         // Build new auction metadata for the next product
-    //         //CHANGE STATUS FROM AVAILABLE TO QUEUED
-
-    //         // AuctionV2
-    //         const currentRound = previousAuctionMeta?.currentRoundNumber ?? 1;
-
-    //         // AuctionV2
-    //         const chosenMinPrice =
-    //             currentRound === 2
-    //             ? activeAuctionItem.product.minPrice2
-    //             : activeAuctionItem.product.minPrice1;
-
-    //         const newAuctionMeta: AuctionMeta = {
-    //             activeIndex: nextProductIndex,
-    //             maxIndex: auctionItemIds.length - 1,
-    //             listingId: activeAuctionItem.id,
-    //             auctionId: auctionData.id,
-    //             listingLastRefreshed: Date.now(),
-    //             timeElapsed: 0,
-    //             originalPrice: calculatedStartingPrice,
-    //             currentPrice: calculatedStartingPrice,
-    //             decrementPrice: auctionData.decrementPrice,
-    //             minimumPrice:
-    //                 chosenMinPrice +
-    //                 auctionData.operationalCost / 100,
-    //             status: "QUEUED",
-    //             decrementIteration: 0,
-    //             decrementInterval: auctionData.decrementInterval,
-    //             sellerRating: sellerRating,
-    //             lastItemSold: previousAuctionMeta.lastItemSold,
-    //             qualification: activeAuctionItem.product.qualification,
-    //             currentRoundNumber: currentRound, // AuctionV2
-    //         };
-
-    //         // Store the new metadata in the cache
-    //         await this.auctionMetadataService.updateAuctionMeta(newAuctionMeta);
-
-    //         logger.debug(
-    //             `Starting price update interval for listing ${newAuctionMeta.listingId} in room ${roomId}.`
-    //         );
-
-    //         //Verification
-    //         //Added NEW TIMEOUT HERE
-
-    //         /*
-    //         if there is a change in listing section then we need to use
-    //         intervalBetweenSections
-    //         else
-    //         we use intervalBetweenProducts
-    //         */
-
-    //         let delayTimer = delayOptions.intervalBetweenProducts;
-    //         if (
-    //             newAuctionMeta.qualification !=
-    //             previousAuctionMeta.qualification
-    //         ) {
-    //             delayTimer = delayOptions.intervalBetweenSections;
-    //         }
-
-    //         await this.delay(delayTimer * 1000);
-
-    //         // Run the update handler once immediately (so clients see the initial price)
-    //         const updateHandler = this.priceUpdateHandler(
-    //             roomId,
-    //             auctionId,
-    //             auctionData
-    //         );
-    //         await updateHandler();
-
-    //         // Set an interval for decrementing the price
-    //         this.intervalCache[roomId] = setInterval(
-    //             updateHandler,
-    //             auctionData.decrementInterval * 1000
-    //         );
-    //     } catch (error) {
-    //         logger.error(`Error in prepareNextProductInRoomId: ${error}`);
-    //     }
-    // }
-
-    /**
      * AuctionV2
      * Prepares the next product to be auctioned in the room. This involves:
      * 1) Stopping any price decrement interval of the previous product.
@@ -872,7 +679,7 @@ export class AuctionEngine {
                 `Auction ${auctionData.id} moving to Round-2. Re-queuing unsold products.`
             );
 
-            // Flip all UNSOLD products to QUEUED for Round-2
+            // Flip all UNSOLD products to QUEUED for Round-2 and make auction items to round 2
             const requeued =
                 await this.auctionService.requeueUnsoldProductsToQueued(
                     auctionData.id
@@ -884,7 +691,6 @@ export class AuctionEngine {
                 //Interval between rounds
                 const gap = Math.max(0, auctionData.intervalBetweenRounds ?? 0);
                 if (gap > 0) await this.delay(gap * 1000);
-
                 // Reset meta to Round-2; the next prepare() computes ids again from QUEUED set
                 await this.auctionMetadataService.updateAuctionMeta({
                     ...previousAuctionMeta,
