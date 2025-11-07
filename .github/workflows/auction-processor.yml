@@ -16,15 +16,20 @@ on:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    permissions: 
+      id-token: write #This is required for requesting the OIDC JWT Token
+      contents: read #Required when GH token is used to authenticate with private repo
 
     steps:
       - name: Checkout to the branch
         uses: actions/checkout@v2
 
       - name: Azure Login
-        uses: azure/login@v1
+        uses: azure/login@v2
         with:
-          creds: ${{ secrets.AUCTIONPROCESSOR_AZURE_CREDENTIALS }}
+          client-id: ${{ secrets.AUCTIONDISTRIBUTOR_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AUCTIONDISTRIBUTOR_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AUCTIONDISTRIBUTOR_AZURE_SUBSCRIPTION_ID }}
 
       - name: Build and push container image to registry
         uses: azure/container-apps-deploy-action@v2
@@ -32,8 +37,8 @@ jobs:
           appSourcePath: ${{ github.workspace }}/apps/auction-processor
           _dockerfilePathKey_: ./Dockerfile
           registryUrl: acrweamwnbb01.azurecr.io
-          registryUsername: ${{ secrets.AUCTIONPROCESSOR_REGISTRY_USERNAME }}
-          registryPassword: ${{ secrets.AUCTIONPROCESSOR_REGISTRY_PASSWORD }}
+          registryUsername: ${{ secrets.AUCTIONDISTRIBUTOR_REGISTRY_USERNAME }}
+          registryPassword: ${{ secrets.AUCTIONDISTRIBUTOR_REGISTRY_PASSWORD }}
           containerAppName: auction-processor
           resourceGroup: rg-we-amwnbb-01
           imageToBuild: acrweamwnbb01.azurecr.io/auction-processor:${{ github.sha }}
@@ -41,4 +46,5 @@ jobs:
             
 
      
+
 

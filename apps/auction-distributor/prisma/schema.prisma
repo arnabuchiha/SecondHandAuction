@@ -87,7 +87,12 @@ model Seller {
   companyName        String
   ubnNumber          String         @unique
   //TODO Needs to replaced with street,house...Refer Phase 2 Doc
-  companyAddress     String
+  street             String
+  houseNumber        Int
+  suffix             String         @default("")
+  postalCode         String
+  province           Province
+  country            String         @default("NL")
   kvkNumber          String
   vatNumber          String
   bankAccountNumber  String
@@ -129,8 +134,12 @@ model Buyer {
   userId             String          @unique @db.ObjectId
   user               User            @relation(fields: [userId], references: [id])
   companyName        String
-  companyAddress     String
-  country            String
+  street             String
+  houseNumber        Int
+  suffix             String          @default("")
+  postalCode         String
+  province           String          @default("OTHERS")
+  country            String          @default("NL")
   vatNumber          String
   kvkNumber          String
   contactPersonName  String
@@ -167,6 +176,7 @@ enum Province {
   ZUID_HOLLAND
   UTRECHT
   ZEELAND
+  OTHERS
 }
 
 enum ProductQualification {
@@ -188,34 +198,33 @@ enum ProductStatus {
 }
 
 model Product {
-  id              String               @id @default(auto()) @map("_id") @db.ObjectId
-  sellerUserId    String               @db.ObjectId
-  seller          Seller               @relation(fields: [sellerUserId], references: [userId])
-  ubnNumber       String
-  inrNumber       String               @unique
-  landCode        String?
-  birthDate       DateTime?
-  gender          Gender
-  animalKind      AnimalKind?
-  category        Category?
-  breed           String               @default("Sheep")
-  breedDetails    Breed                @relation(fields: [breed], references: [name])
-  qualification   ProductQualification
-  minPrice1       Float                @default(0) //per kg
-  minPrice2       Float                @default(0)
-  estimatedWeight Float
-  unit            String
-  status          ProductStatus        @default(AVAILABLE)
-  auctionId       String?              @db.ObjectId
-  auction         Auction?             @relation(fields: [auctionId], references: [id])
-  finalWeight     Float?
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
-  ratings         ProductRating[]
-  auctionItem     AuctionItem[]
-  order           Order[]
-  isReadyForAuction Boolean? @default(false)
-
+  id                String               @id @default(auto()) @map("_id") @db.ObjectId
+  sellerUserId      String               @db.ObjectId
+  seller            Seller               @relation(fields: [sellerUserId], references: [userId])
+  ubnNumber         String
+  inrNumber         String               @unique
+  landCode          String?
+  birthDate         DateTime?
+  gender            Gender
+  animalKind        AnimalKind?
+  category          Category?
+  breed             String               @default("Sheep")
+  breedDetails      Breed                @relation(fields: [breed], references: [name])
+  qualification     ProductQualification
+  minPrice1         Float                @default(0) //per kg
+  minPrice2         Float                @default(0)
+  estimatedWeight   Float
+  unit              String
+  status            ProductStatus        @default(AVAILABLE)
+  auctionId         String?              @db.ObjectId
+  auction           Auction?             @relation(fields: [auctionId], references: [id])
+  finalWeight       Float?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  ratings           ProductRating[]
+  auctionItem       AuctionItem[]
+  order             Order[]
+  isReadyForAuction Boolean?             @default(false)
 }
 
 model ProductRating {

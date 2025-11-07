@@ -3,12 +3,14 @@ import { Server } from "socket.io";
 import { logger } from "./Logger";
 import { createEvent } from "../utils/AuctionEventUtil";
 import { ProductSoldEvent } from "../types/AuctionEvents";
+import AuctionService from "./AuctionService";
 
 export class RedisPubSubService {
     private _io: Server;
-
+    private auctionService: AuctionService;
     constructor(io: Server) {
         this._io = io;
+        this.auctionService = new AuctionService();
     }
 
     initSubscription() {
@@ -46,6 +48,7 @@ export class RedisPubSubService {
             // Map Redis topics to event suffixes
             const eventMap: Record<string, string> = {
                 PREPARING_NEXT_ITEM: "PREPARING_NEXT_ITEM",
+                PREPARING_NEXT_ROUND: "PREPARING_NEXT_ROUND",
                 PRODUCT_SOLD: "PRODUCT_SOLD",
                 PRODUCT_UNSOLD: "PRODUCT_UNSOLD",
                 MAIN_AUCTION_STARTED: "MAIN_AUCTION_STARTED",
@@ -78,6 +81,20 @@ export class RedisPubSubService {
                             .emit(`${roomID}|AUCTION_DETAILS`, parsedMessage);
                     }
                     break;
+                case "PREPARING_NEXT_ROUND":
+                    this._io.to(roomID).emit(eventName, parsedMessage);
+                    (async () => {
+                        this._io
+                            .to(roomID)
+                            .emit(
+                                `${roomID}|AUCTION_DETAILS`,
+                                await this.auctionService.getAuctionItems(
+                                    roomID,
+                                    2
+                                )
+                            );
+                    })();
+
                 case "PRICE_UPDATE":
                     this._io.to(roomID).emit(eventName, parsedMessage);
                     break;

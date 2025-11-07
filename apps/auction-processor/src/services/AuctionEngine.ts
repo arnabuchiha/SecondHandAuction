@@ -11,7 +11,6 @@ import { AuctionMetadataService } from "./AuctionMetadataService";
 import AuctionService from "./AuctionService";
 import { Auction, AuctionStatus, ProductStatus } from "@prisma/client";
 import Redis from "ioredis";
-import Redlock from "redlock";
 import SellerService from "./SellerService";
 import { createLock, Lock } from "../config/MutexLock";
 
@@ -118,9 +117,9 @@ export class AuctionEngine {
             }
 
             await this.auctionService.updateAuctionStatusByRoomId(
-              auctionId,
-              AuctionStatus.ONGOING
-          );
+                auctionId,
+                AuctionStatus.ONGOING
+            );
 
             // Notify clients that the auction has started
             await this.redisEventHandler.publishAuctionStart(roomId);
@@ -330,15 +329,15 @@ export class AuctionEngine {
             );
 
             // Update the database with the new status
-             //AuctionV1
+            //AuctionV1
             // await this.auctionService.updateAuctionItemStatus(
             //     auctionItemId,
             //     ProductStatus.SOLD
             // );
             //Auction-v2
             await this.auctionService.updateProductStatusByAuctionItem(
-            auctionItemId,
-            ProductStatus.SOLD
+                auctionItemId,
+                ProductStatus.SOLD
             );
 
             // Notify all participants that the product was sold
@@ -487,7 +486,6 @@ export class AuctionEngine {
     //             return;
     //         }
 
-
     //         const auctionData =
     //             await this.auctionService.getAuctionInfoById(auctionId);
     //         if (!auctionData) {
@@ -495,13 +493,11 @@ export class AuctionEngine {
     //             return;
     //         }
 
-
     //         // Fetch all the auction items and ensure the next product exists
     //         // const auctionItemIds =
     //         //     await this.auctionService.getAuctionItemIds(auctionId);
     //         //AuctionV2
     //         const currentRound = previousAuctionMeta.currentRoundNumber ?? 1;
-
 
     //         const auctionItemIds =
     //     currentRound === 2
@@ -529,8 +525,6 @@ export class AuctionEngine {
     //         return; // handled: either started Round-2 or ended auction
     //         }
 
-
-
     //         // Move to the next product
     //         const nextProductIndex = previousAuctionMeta.activeIndex + 1;
 
@@ -539,7 +533,6 @@ export class AuctionEngine {
     //         );
     //         if (!activeAuctionItem) return;
     //         // Fetch general auction data
-            
 
     //         const sellerUserId = activeAuctionItem.product.sellerUserId;
     //         let sellerRating = 0;
@@ -571,14 +564,12 @@ export class AuctionEngine {
 
     //         // AuctionV2
     //         const currentRound = previousAuctionMeta?.currentRoundNumber ?? 1;
-            
+
     //         // AuctionV2
     //         const chosenMinPrice =
     //             currentRound === 2
     //             ? activeAuctionItem.product.minPrice2
     //             : activeAuctionItem.product.minPrice1;
-
-
 
     //         const newAuctionMeta: AuctionMeta = {
     //             activeIndex: nextProductIndex,
@@ -613,9 +604,9 @@ export class AuctionEngine {
     //         //Added NEW TIMEOUT HERE
 
     //         /*
-    //         if there is a change in listing section then we need to use 
-    //         intervalBetweenSections 
-    //         else 
+    //         if there is a change in listing section then we need to use
+    //         intervalBetweenSections
+    //         else
     //         we use intervalBetweenProducts
     //         */
 
@@ -647,172 +638,176 @@ export class AuctionEngine {
     //     }
     // }
 
-
-
-
     /**
      * AuctionV2
- * Prepares the next product to be auctioned in the room. This involves:
- * 1) Stopping any price decrement interval of the previous product.
- * 2) Determining the correct item list for the current round (R1: all, R2: QUEUED/unsold).
- * 3) If we've reached the end of the current round, hand off to the round-switch logic or end the auction.
- * 4) Otherwise, prime the next product's meta (round-aware min price), wait the inter-product/section delay,
- *    publish the first price tick, and start the decrement interval.
- */
-private async prepareNextProductInRoomId(
-  roomId: string,
-  auctionId: string,
-  delayOptions: DelayOptions
-): Promise<void> {
-  try {
-    logger.debug(
-      `Preparing next product in room ${roomId} for auction ${auctionId}.`
-    );
+     * Prepares the next product to be auctioned in the room. This involves:
+     * 1) Stopping any price decrement interval of the previous product.
+     * 2) Determining the correct item list for the current round (R1: all, R2: QUEUED/unsold).
+     * 3) If we've reached the end of the current round, hand off to the round-switch logic or end the auction.
+     * 4) Otherwise, prime the next product's meta (round-aware min price), wait the inter-product/section delay,
+     *    publish the first price tick, and start the decrement interval.
+     */
+    private async prepareNextProductInRoomId(
+        roomId: string,
+        auctionId: string,
+        delayOptions: DelayOptions
+    ): Promise<void> {
+        try {
+            logger.debug(
+                `Preparing next product in room ${roomId} for auction ${auctionId}.`
+            );
 
-    // 1) Stop any previous interval to avoid overlaps
-    this.clearExistingInterval(roomId);
+            // 1) Stop any previous interval to avoid overlaps
+            this.clearExistingInterval(roomId);
 
-    // 2) Load the latest meta and auction data
-    const previousAuctionMeta =
-      await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
-    if (!previousAuctionMeta) {
-      logger.warn(
-        `No previous auction meta found for room ${roomId}. Cannot proceed.`
-      );
-      return;
+            // 2) Load the latest meta and auction data
+            const previousAuctionMeta =
+                await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+            if (!previousAuctionMeta) {
+                logger.warn(
+                    `No previous auction meta found for room ${roomId}. Cannot proceed.`
+                );
+                return;
+            }
+
+            const auctionData =
+                await this.auctionService.getAuctionInfoById(auctionId);
+            if (!auctionData) {
+                logger.warn(`No auction data found for auctionId ${auctionId}`);
+                return;
+            }
+
+            // 3) Pick the correct item list per round:
+            //    Round-1 → full item list; Round-2 → only items whose Product.status == QUEUED (i.e., UNSOLD from R1).
+            const currentRound = previousAuctionMeta.currentRoundNumber ?? 1;
+            const auctionItemIds =
+                currentRound === 2
+                    ? await this.auctionService.getQueuedAuctionItemIds(
+                          auctionId
+                      )
+                    : await this.auctionService.getAuctionItemIds(auctionId);
+
+            // 4) If we're at the end of the list for this round, either switch into Round-2 or end the auction
+            if (
+                await this.checkAndHandleIfAuctionEnd(
+                    roomId,
+                    previousAuctionMeta,
+                    auctionItemIds,
+                    auctionData
+                )
+            ) {
+                return; // handled: either started Round-2 or ended auction
+            }
+
+            // 5) Advance to the next product
+            const nextProductIndex = previousAuctionMeta.activeIndex + 1;
+            const nextAuctionItemId = auctionItemIds[nextProductIndex];
+            if (!nextAuctionItemId) {
+                logger.warn(
+                    `Next auction item id not found at index ${nextProductIndex} for room ${roomId}.`
+                );
+                await this.triggerAuctionEnd(roomId);
+                return;
+            }
+
+            const activeAuctionItem =
+                await this.auctionService.getAuctionItem(nextAuctionItemId);
+            if (!activeAuctionItem) {
+                logger.warn(
+                    `Active auction item ${nextAuctionItemId} not found for auction ${auctionId}.`
+                );
+                return;
+            }
+
+            // 6) Optionally enrich with seller rating (used by clients)
+            const sellerUserId = activeAuctionItem.product.sellerUserId;
+            let sellerRating = 0;
+            if (sellerUserId) {
+                sellerRating =
+                    await this.sellerServiceInstance.getSellerRating(
+                        sellerUserId
+                    );
+            }
+
+            // 7) Compute the starting price.
+            //    Carry over your existing rule: if the last item was sold, add "additionalPrice" bump for the next product.
+            let calculatedStartingPrice = activeAuctionItem.startingPrice;
+            if (
+                previousAuctionMeta.lastItemSold &&
+                previousAuctionMeta.activeIndex > -1
+            ) {
+                calculatedStartingPrice += auctionData.additionalPrice
+                    ? auctionData.additionalPrice / 100
+                    : 0;
+            }
+            await this.auctionService.updateAuctionItemPrice(
+                activeAuctionItem.id,
+                calculatedStartingPrice
+            );
+
+            // 8) Choose the round-aware minimum price (minPrice1 for R1, minPrice2 for R2),
+            //    then add operational cost (cents → currency).
+            const chosenMinPrice =
+                currentRound === 2
+                    ? activeAuctionItem.product.minPrice2
+                    : activeAuctionItem.product.minPrice1;
+
+            // 9) Build and persist the new meta for the now-QUEUED next product
+            const newAuctionMeta: AuctionMeta = {
+                activeIndex: nextProductIndex,
+                maxIndex: auctionItemIds.length - 1,
+                listingId: activeAuctionItem.id,
+                auctionId: auctionData.id,
+                listingLastRefreshed: Date.now(),
+                timeElapsed: 0,
+                originalPrice: calculatedStartingPrice,
+                currentPrice: calculatedStartingPrice,
+                decrementPrice: auctionData.decrementPrice, // in cents; downstream divides by 100
+                minimumPrice:
+                    chosenMinPrice + auctionData.operationalCost / 100,
+                status: "QUEUED",
+                decrementIteration: 0,
+                decrementInterval: auctionData.decrementInterval, // seconds
+                sellerRating,
+                lastItemSold: previousAuctionMeta.lastItemSold,
+                qualification: activeAuctionItem.product.qualification,
+                currentRoundNumber: currentRound, // carry round into the new meta
+            };
+
+            await this.auctionMetadataService.updateAuctionMeta(newAuctionMeta);
+            logger.debug(
+                `Prepared listing ${newAuctionMeta.listingId} (round ${currentRound}) in room ${roomId}.`
+            );
+
+            // 10) Determine the appropriate pre-show delay:
+            //     If the qualification/section changes → intervalBetweenSections, else intervalBetweenProducts.
+            let delayTimer = delayOptions.intervalBetweenProducts;
+            if (
+                newAuctionMeta.qualification !==
+                previousAuctionMeta.qualification
+            ) {
+                delayTimer = delayOptions.intervalBetweenSections;
+            }
+
+            await this.delay(delayTimer * 1000);
+
+            // 11) Publish the first "tick" immediately so clients see the initial price,
+            //     then start the decrement interval
+            const updateHandler = this.priceUpdateHandler(
+                roomId,
+                auctionId,
+                auctionData
+            );
+            await updateHandler();
+
+            this.intervalCache[roomId] = setInterval(
+                updateHandler,
+                auctionData.decrementInterval * 1000
+            );
+        } catch (error) {
+            logger.error(`Error in prepareNextProductInRoomId: ${error}`);
+        }
     }
-
-    const auctionData = await this.auctionService.getAuctionInfoById(auctionId);
-    if (!auctionData) {
-      logger.warn(`No auction data found for auctionId ${auctionId}`);
-      return;
-    }
-
-    // 3) Pick the correct item list per round:
-    //    Round-1 → full item list; Round-2 → only items whose Product.status == QUEUED (i.e., UNSOLD from R1).
-    const currentRound = previousAuctionMeta.currentRoundNumber ?? 1;
-    const auctionItemIds =
-      currentRound === 2
-        ? await this.auctionService.getQueuedAuctionItemIds(auctionId)
-        : await this.auctionService.getAuctionItemIds(auctionId);
-
-    // 4) If we're at the end of the list for this round, either switch into Round-2 or end the auction
-    if (
-      await this.checkAndHandleIfAuctionEnd(
-        roomId,
-        previousAuctionMeta,
-        auctionItemIds,
-        auctionData
-      )
-    ) {
-      return; // handled: either started Round-2 or ended auction
-    }
-
-    // 5) Advance to the next product
-    const nextProductIndex = previousAuctionMeta.activeIndex + 1;
-    const nextAuctionItemId = auctionItemIds[nextProductIndex];
-    if (!nextAuctionItemId) {
-      logger.warn(
-        `Next auction item id not found at index ${nextProductIndex} for room ${roomId}.`
-      );
-      await this.triggerAuctionEnd(roomId);
-      return;
-    }
-
-    const activeAuctionItem = await this.auctionService.getAuctionItem(
-      nextAuctionItemId
-    );
-    if (!activeAuctionItem) {
-      logger.warn(
-        `Active auction item ${nextAuctionItemId} not found for auction ${auctionId}.`
-      );
-      return;
-    }
-
-    // 6) Optionally enrich with seller rating (used by clients)
-    const sellerUserId = activeAuctionItem.product.sellerUserId;
-    let sellerRating = 0;
-    if (sellerUserId) {
-      sellerRating = await this.sellerServiceInstance.getSellerRating(
-        sellerUserId
-      );
-    }
-
-    // 7) Compute the starting price.
-    //    Carry over your existing rule: if the last item was sold, add "additionalPrice" bump for the next product.
-    let calculatedStartingPrice = activeAuctionItem.startingPrice;
-    if (previousAuctionMeta.lastItemSold && previousAuctionMeta.activeIndex > -1) {
-      calculatedStartingPrice +=
-        auctionData.additionalPrice ? auctionData.additionalPrice / 100 : 0;
-    }
-    await this.auctionService.updateAuctionItemPrice(
-      activeAuctionItem.id,
-      calculatedStartingPrice
-    );
-
-    // 8) Choose the round-aware minimum price (minPrice1 for R1, minPrice2 for R2),
-    //    then add operational cost (cents → currency).
-    const chosenMinPrice =
-      currentRound === 2
-        ? activeAuctionItem.product.minPrice2
-        : activeAuctionItem.product.minPrice1;
-
-    // 9) Build and persist the new meta for the now-QUEUED next product
-    const newAuctionMeta: AuctionMeta = {
-      activeIndex: nextProductIndex,
-      maxIndex: auctionItemIds.length - 1,
-      listingId: activeAuctionItem.id,
-      auctionId: auctionData.id,
-      listingLastRefreshed: Date.now(),
-      timeElapsed: 0,
-      originalPrice: calculatedStartingPrice,
-      currentPrice: calculatedStartingPrice,
-      decrementPrice: auctionData.decrementPrice, // in cents; downstream divides by 100
-      minimumPrice:
-        chosenMinPrice + auctionData.operationalCost / 100,
-      status: "QUEUED",
-      decrementIteration: 0,
-      decrementInterval: auctionData.decrementInterval, // seconds
-      sellerRating,
-      lastItemSold: previousAuctionMeta.lastItemSold,
-      qualification: activeAuctionItem.product.qualification,
-      currentRoundNumber: currentRound, // carry round into the new meta
-    };
-
-    await this.auctionMetadataService.updateAuctionMeta(newAuctionMeta);
-    logger.debug(
-      `Prepared listing ${newAuctionMeta.listingId} (round ${currentRound}) in room ${roomId}.`
-    );
-
-    // 10) Determine the appropriate pre-show delay:
-    //     If the qualification/section changes → intervalBetweenSections, else intervalBetweenProducts.
-    let delayTimer = delayOptions.intervalBetweenProducts;
-    if (
-      newAuctionMeta.qualification !== previousAuctionMeta.qualification
-    ) {
-      delayTimer = delayOptions.intervalBetweenSections;
-    }
-
-    await this.delay(delayTimer * 1000);
-
-    // 11) Publish the first "tick" immediately so clients see the initial price,
-    //     then start the decrement interval
-    const updateHandler = this.priceUpdateHandler(
-      roomId,
-      auctionId,
-      auctionData
-    );
-    await updateHandler();
-
-    this.intervalCache[roomId] = setInterval(
-      updateHandler,
-      auctionData.decrementInterval * 1000
-    );
-  } catch (error) {
-    logger.error(`Error in prepareNextProductInRoomId: ${error}`);
-  }
-}
-
 
     /**
      * Check If no products are available to trigger auction end
@@ -848,70 +843,79 @@ private async prepareNextProductInRoomId(
     //     return false;
     // };
 
-
-    
-    
     private checkAndHandleIfAuctionEnd = async (
-  roomId: string,
-  previousAuctionMeta: AuctionMeta,
-  auctionItemIds: string[] | null,
-  auctionData: Auction
-): Promise<boolean> => {
-  const noNextItem =
-    !auctionItemIds ||
-    previousAuctionMeta.activeIndex >= previousAuctionMeta.maxIndex ||
-    !auctionItemIds[previousAuctionMeta.activeIndex + 1];
+        roomId: string,
+        previousAuctionMeta: AuctionMeta,
+        auctionItemIds: string[] | null,
+        auctionData: Auction
+    ): Promise<boolean> => {
+        const noNextItem =
+            !auctionItemIds ||
+            previousAuctionMeta.activeIndex >= previousAuctionMeta.maxIndex ||
+            !auctionItemIds[previousAuctionMeta.activeIndex + 1];
 
-  if (!noNextItem) return false;
+        if (!noNextItem) return false;
 
-  const isRound1 = (previousAuctionMeta.currentRoundNumber ?? 1) === 1;
-  const allowsRound2 = (auctionData.auctionRound ?? 1) <= 2;
+        const isRound1 = (previousAuctionMeta.currentRoundNumber ?? 1) === 1;
+        const allowsRound2 = (auctionData.auctionRound ?? 1) <= 2;
 
-  console.log('Round 2 check data',{isRound1, allowsRound2, auctionRound: auctionData.auctionRound});
+        console.log("Round 2 check data", {
+            isRound1,
+            allowsRound2,
+            auctionRound: auctionData.auctionRound,
+        });
 
-  if (isRound1 ) {
+        if (isRound1) {
+            // increment auctionRound in DB
+            await this.auctionService.advanceAuctionRound(auctionData.id);
+            logger.info(
+                `Auction ${auctionData.id} moving to Round-2. Re-queuing unsold products.`
+            );
 
-    // increment auctionRound in DB
-    await this.auctionService.advanceAuctionRound(auctionData.id);
-    logger.info(
-      `Auction ${auctionData.id} moving to Round-2. Re-queuing unsold products.`
-    );
+            // Flip all UNSOLD products to QUEUED for Round-2
+            const requeued =
+                await this.auctionService.requeueUnsoldProductsToQueued(
+                    auctionData.id
+                );
 
-    // Flip all UNSOLD products to QUEUED for Round-2
-    const requeued = await this.auctionService.requeueUnsoldProductsToQueued(auctionData.id);
+            if (requeued > 0) {
+                console.log("==> Round switch");
+                await this.redisEventHandler.publishPreparingRound(roomId);
+                //Interval between rounds
+                const gap = Math.max(0, auctionData.intervalBetweenRounds ?? 0);
+                if (gap > 0) await this.delay(gap * 1000);
 
-    if (requeued > 0) {
-      //Interval between rounds
-      const gap = Math.max(0, auctionData.intervalBetweenRounds ?? 0);
-      if (gap > 0) await this.delay(gap * 1000);
+                // Reset meta to Round-2; the next prepare() computes ids again from QUEUED set
+                await this.auctionMetadataService.updateAuctionMeta({
+                    ...previousAuctionMeta,
+                    currentRoundNumber: 2, // switch to Round-2
+                    activeIndex: -1, // prepare() will advance to 0
+                    maxIndex: requeued, // temporary; prepare() recalculates against fresh ids
+                    lastItemSold: false,
+                    listingId: "",
+                    listingLastRefreshed: Date.now(),
+                    timeElapsed: 0,
+                    decrementIteration: 0,
+                });
+                await this.prepareNextProductInRoomIdWithDelay(
+                    roomId,
+                    auctionData.id,
+                    {
+                        intervalBetweenProducts:
+                            auctionData.intervalBetweenProducts,
+                        intervalBetweenSections:
+                            auctionData.intervalBetweenSections,
+                    }
+                );
+                return true; // handled (don’t end)
+            }
+        }
 
-      // Reset meta to Round-2; the next prepare() computes ids again from QUEUED set
-      await this.auctionMetadataService.updateAuctionMeta({
-        ...previousAuctionMeta,
-        currentRoundNumber: 2,        // switch to Round-2
-        activeIndex: -1,              // prepare() will advance to 0
-        maxIndex: requeued - 1,       // temporary; prepare() recalculates against fresh ids
-        lastItemSold: false,
-        listingId: "",
-        listingLastRefreshed: Date.now(),
-        timeElapsed: 0,
-        decrementIteration: 0,
-      });
+        // Either no Round-2 or nothing re-queued → end auction
+        await this.triggerAuctionEnd(roomId);
+        return true;
+    };
 
-      await this.prepareNextProductInRoomIdWithDelay(roomId, auctionData.id, {
-        intervalBetweenProducts: auctionData.intervalBetweenProducts,
-        intervalBetweenSections: auctionData.intervalBetweenSections,
-      });
-      return true; // handled (don’t end)
-    }
-  }
-
-  // Either no Round-2 or nothing re-queued → end auction
-  await this.triggerAuctionEnd(roomId);
-  return true;
-};
-
-    
     /**
      * This function updates the price at regular intervals, decrementing it until
      * it hits the minimum price. If the price reaches minimum and no one bids,
@@ -979,7 +983,8 @@ private async prepareNextProductInRoomId(
                 }
 
                 // If we haven't reached the minimum price, increment round number and update price
-                const updateddecrementIteration = auctionMetaLiveData.decrementIteration + 1;
+                const updateddecrementIteration =
+                    auctionMetaLiveData.decrementIteration + 1;
                 const newMetaForPublishing: AuctionMeta = {
                     ...auctionMetaLiveData,
                     listingLastRefreshed: Date.now(),
@@ -1043,8 +1048,7 @@ private async prepareNextProductInRoomId(
             if (!isForced)
                 // Notify all clients that the auction has ended
                 await this.redisEventHandler.publishAuctionEnd(roomId);
-            else 
-            await this.redisEventHandler.publishAuctionCancel(roomId);
+            else await this.redisEventHandler.publishAuctionCancel(roomId);
             //TODO: update the auction status based on isForced flag
             // update the remaining auction item to cancelled in case the auction is forced
 
