@@ -12,6 +12,7 @@ import AuctionService from "./AuctionService";
 import { Auction, AuctionStatus, ProductStatus } from "@prisma/client";
 import Redis from "ioredis";
 import SellerService from "./SellerService";
+import { AuctionCacheService } from "./AuctionCacheService";
 import { createLock, Lock } from "../config/MutexLock";
 
 interface DelayOptions {
@@ -39,6 +40,7 @@ export class AuctionEngine {
     private readonly intervalCache: Record<string, NodeJS.Timeout>;
     private readonly mutexLock: Lock;
     private readonly sellerServiceInstance: SellerService;
+    private readonly auctionCacheService: AuctionCacheService;
 
     constructor(
         private readonly redisCacheService: CacheService,
@@ -63,6 +65,7 @@ export class AuctionEngine {
 
         this.redisClientInstance = this.redisCacheService.getClient();
         this.mutexLock = createLock();
+        this.auctionCacheService = new AuctionCacheService();
 
         // Cache to store intervals per room (to handle price decrement intervals)
         this.intervalCache = {};
@@ -339,6 +342,9 @@ export class AuctionEngine {
                 auctionItemId,
                 ProductStatus.SOLD
             );
+            
+            // Remove from Round-2 cache if it was there
+            // this.auctionCacheService.removeFromRound2Cache(auctionId, auctionItemId);
 
             // Notify all participants that the product was sold
             await this.redisEventHandler.publishProductSold(
@@ -376,6 +382,9 @@ export class AuctionEngine {
     ): Promise<void> {
         try {
             logger.debug(`Marking listing at index ${listingIndex} as UNSOLD.`);
+            const auctionMeta = await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+            const currentRound = auctionMeta?.currentRoundNumber ?? 1;
+
             const auctionItems =
                 await this.auctionService.getAuctionItems(auctionId);
             if (auctionItems && auctionItems[listingIndex]) {
@@ -398,6 +407,13 @@ export class AuctionEngine {
 
                 // Notify participants that the product was not sold
                 await this.redisEventHandler.publishProductUnSold(roomId);
+
+                // Push to Round-2 cache only if this is Round-1
+                if (currentRound === 1) {
+                    const unsoldItemId = auctionItems[listingIndex].id;
+                    this.auctionCacheService.pushToRound2Cache(auctionId, unsoldItemId);
+                    logger.info(`Added unsold item ${unsoldItemId} to Round-2 cache`);
+                }
 
                 logger.info(`Listing at index ${listingIndex} is now UNSOLD.`);
             }
@@ -678,14 +694,26 @@ export class AuctionEngine {
             }
 
             // 3) Pick the correct item list per round:
-            //    Round-1 → full item list; Round-2 → only items whose Product.status == QUEUED (i.e., UNSOLD from R1).
+            //    Round-1 → full item list; Round-2 → items from Round-2 cache (items that went UNSOLD in Round-1)
             const currentRound = previousAuctionMeta.currentRoundNumber ?? 1;
-            const auctionItemIds =
-                currentRound === 2
-                    ? await this.auctionService.getQueuedAuctionItemIds(
-                          auctionId
-                      )
+            
+            // Try to get IDs from cache first
+            let auctionItemIds = this.auctionCacheService.getAuctionItemIdsForRound(auctionId, currentRound);
+            
+            // If cache miss, fall back to DB and populate cache for future
+            if (!auctionItemIds || auctionItemIds.length === 0) {
+                logger.debug(`Cache miss for auction ${auctionId} round ${currentRound}, fetching from DB`);
+                const dbIds = currentRound === 2
+                    ? await this.auctionService.getQueuedAuctionItemIds(auctionId)
                     : await this.auctionService.getAuctionItemIds(auctionId);
+                    
+                if (dbIds && dbIds.length > 0) {
+                    this.auctionCacheService.populateCacheFromDB(auctionId, dbIds, currentRound);
+                    auctionItemIds = dbIds;
+                } else {
+                    auctionItemIds = [];
+                }
+            }
 
             // 4) If we're at the end of the list for this round, either switch into Round-2 or end the auction
             if (
