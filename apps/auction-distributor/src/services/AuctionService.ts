@@ -1,4 +1,9 @@
-import { AuctionItem, Product, PrismaClient } from "@prisma/client";
+import {
+    AuctionItem,
+    Product,
+    PrismaClient,
+    ProductStatus,
+} from "@prisma/client";
 import { redisCache } from "../config/redis";
 import prisma from "../config/prisma";
 
@@ -12,7 +17,9 @@ class AuctionService {
     ): Promise<AuctionItem[] | null> => {
         let auctionItemIds = forceUpdate
             ? null
-            : await redisCache.get<string[]>(`auctionItems:${auctionId}`);
+            : roundNumber == 1
+              ? await redisCache.get<string[]>(`auctionItems:${auctionId}`)
+              : await redisCache.get<string[]>(`auctionItems2:${auctionId}`);
 
         if (!auctionItemIds) {
             // Fetch IDs from DB if cache misses or forceUpdate is true
