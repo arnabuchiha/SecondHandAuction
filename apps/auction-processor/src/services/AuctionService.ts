@@ -41,6 +41,10 @@ class AuctionService {
       select: { productId: true },
     });
     if (!ai) return;
+    const orderExists = await prisma.order.findFirst({
+      where: { productID: ai.productId },
+    });
+    if (orderExists) return;
     await prisma.product.update({
       where: { id: ai.productId },
       data: { status },
@@ -53,7 +57,12 @@ class AuctionService {
     const { itemIds } = await prisma.$transaction(async (tx) => {
       const unsoldItems = await tx.auctionItem.findMany({
         where: { auctionId, product: { status: ProductStatus.UNSOLD } },
-        select: { id: true, productId: true },
+        select: {
+          id: true,
+          productId: true,
+          startingPrice: true,
+          product: { select: { minPrice1: true, minPrice2: true } },
+        },
       });
 
       if (unsoldItems.length === 0) {
@@ -63,11 +72,20 @@ class AuctionService {
       const itemIds = unsoldItems.map((i) => i.id);
       const productIds = unsoldItems.map((i) => i.productId);
 
-      // Mark these auction items as Round-2 (idempotent)
-      await tx.auctionItem.updateMany({
-        where: { id: { in: itemIds } },
-        data: { roundNumber: 2 },
-      });
+      // Update prices and round number for each item individually
+      // (Prisma doesn't support bulk update with different values easily, so we loop)
+      for (const item of unsoldItems) {
+        const newStartingPrice =
+          item.startingPrice - item.product.minPrice1 + item.product.minPrice2;
+
+        await tx.auctionItem.update({
+          where: { id: item.id },
+          data: {
+            roundNumber: 2,
+            startingPrice: newStartingPrice,
+          },
+        });
+      }
 
       // Flip UNSOLD -> QUEUED (guard by status so it’s idempotent)
       await tx.product.updateMany({
@@ -875,6 +893,23 @@ class AuctionService {
       );
       throw error;
     }
+  }
+  async getProductStatus(
+    auctionItemId: string,
+  ): Promise<ProductStatus | undefined> {
+    const status = await prisma.auctionItem.findUnique({
+      where: {
+        id: auctionItemId,
+      },
+      select: {
+        product: {
+          select: {
+            status: true,
+          },
+        },
+      },
+    });
+    return status?.product?.status;
   }
 }
 export default AuctionService;

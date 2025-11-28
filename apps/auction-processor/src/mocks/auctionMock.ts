@@ -30,7 +30,7 @@ async function main() {
       startTime: faker.date.soon({ days: 7 }),
       // auctionCategory: gender,
       operationalCost: faker.number.int({ min: 50, max: 100 }),
-      decrementInterval: faker.number.int({ min: 1, max: 1 }),
+      decrementInterval: faker.number.int({ min: 3, max: 3 }),
       decrementPrice: faker.number.int({ min: 100, max: 150 }),
       initialPrice: faker.number.int({ min: 100, max: 200 }),
       additionalPrice: faker.number.int({ min: 0, max: 100 }),
@@ -43,7 +43,7 @@ async function main() {
   console.log(` Created test auction ${auction.id}`);
 
   // decide how many dummy products to create
-  const numProducts = faker.number.int({ min: 3, max: 3 });
+  const numProducts = faker.number.int({ min: 5, max: 5 });
   const products: Product[] = [];
 
   // grab one breed name
@@ -79,8 +79,8 @@ async function main() {
         })(),
         breed: "Sheep",
         qualification: faker.helpers.enumValue(ProductQualification),
-        minPrice1: faker.number.int({ min: 10, max: 15 }),
-        minPrice2: faker.number.int({ min: 9, max: 12 }),
+        minPrice1: faker.number.int({ min: 15, max: 15 }),
+        minPrice2: faker.number.int({ min: 10, max: 10 }),
         estimatedWeight: faker.number.int({ min: 10, max: 40 }),
         unit: "kg",
         // province: faker.helpers.enumValue(Province),

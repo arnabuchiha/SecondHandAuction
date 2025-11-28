@@ -211,9 +211,17 @@ export class AuctionEngine {
         return;
       }
 
-      // 6. Ensure the listing is in QUEUED state
+      // 6. Ensure the listing is in QUEUED state and in DB it is in QUEUED state
       if (auctionMeta.status !== "QUEUED") {
         logger.warn(`Listing is not in QUEUED state for room ${roomId}`);
+        return;
+      }
+      const auctionItemStatus =
+        await this.auctionService.getProductStatus(listingId);
+      if (!auctionItemStatus || auctionItemStatus !== "QUEUED") {
+        logger.warn(
+          `Listing ${listingId} is not in QUEUED state for auction ${auctionId}`,
+        );
         return;
       }
 
@@ -349,38 +357,27 @@ export class AuctionEngine {
    *
    * @param roomId - The ID of the room where the auction is held.
    * @param auctionId - The ID of the auction.
-   * @param listingIndex - The index of the listing to be marked UNSOLD.
+   * @param listingId - The ID of the listing to be marked UNSOLD.
    */
   private async markCurrentListingUnsold(
     roomId: string,
     auctionId: string,
-    listingIndex: number,
+    listingId: string,
   ): Promise<void> {
     try {
-      logger.debug(`Marking listing at index ${listingIndex} as UNSOLD.`);
-      const auctionItems = await this.auctionService.getAuctionItems(auctionId);
-      if (auctionItems && auctionItems[listingIndex]) {
-        auctionItems[listingIndex].product.status = ProductStatus.UNSOLD;
+      logger.debug(`Marking listing ${listingId} as UNSOLD.`);
 
-        // Update DB status
-        //AuctionV1
-        // await this.auctionService.updateAuctionItemStatus(
-        //     auctionItems[listingIndex].id,
-        //     ProductStatus.UNSOLD
-        // );
+      // Update DB status
+      //AuctionV2
+      await this.auctionService.updateProductStatusByAuctionItem(
+        listingId,
+        ProductStatus.UNSOLD,
+      );
 
-        //AuctionV2
+      // Notify participants that the product was not sold
+      await this.redisEventHandler.publishProductUnSold(roomId);
 
-        await this.auctionService.updateProductStatusByAuctionItem(
-          auctionItems[listingIndex].id,
-          ProductStatus.UNSOLD,
-        );
-
-        // Notify participants that the product was not sold
-        await this.redisEventHandler.publishProductUnSold(roomId);
-
-        logger.info(`Listing at index ${listingIndex} is now UNSOLD.`);
-      }
+      logger.info(`Listing ${listingId} is now UNSOLD.`);
     } catch (error) {
       logger.error(`Error marking listing as UNSOLD: ${error}`);
     }
@@ -511,6 +508,7 @@ export class AuctionEngine {
       // 7) Compute the starting price.
       //    Carry over your existing rule: if the last item was sold, add "additionalPrice" bump for the next product.
       let calculatedStartingPrice = activeAuctionItem.startingPrice;
+
       if (
         previousAuctionMeta.lastItemSold &&
         previousAuctionMeta.activeIndex > -1
@@ -519,10 +517,12 @@ export class AuctionEngine {
           ? auctionData.additionalPrice / 100
           : 0;
       }
-      await this.auctionService.updateAuctionItemPrice(
-        activeAuctionItem.id,
-        calculatedStartingPrice,
-      );
+      // await this.auctionService.updateAuctionItemPrice(
+      //   activeAuctionItem.id,
+      //   calculatedStartingPrice,
+      // );
+      // Note: We do NOT update the DB with this bumped price. The bump is transient for the auction flow.
+      // The base starting price for Round 2 was already persisted in requeueUnsoldProductsToQueued.
 
       // 8) Choose the round-aware minimum price (minPrice1 for R1, minPrice2 for R2),
       //    then add operational cost (cents → currency).
@@ -728,10 +728,16 @@ export class AuctionEngine {
           if (this.intervalCache[roomId]) {
             clearInterval(this.intervalCache[roomId]);
           }
+          if (!auctionMetaLiveData.listingId) {
+            logger.info(
+              "Error on listing ID" + JSON.stringify(auctionMetaLiveData),
+            );
+            return;
+          }
           await this.markCurrentListingUnsold(
             roomId,
             auctionId,
-            auctionMetaLiveData.activeIndex,
+            auctionMetaLiveData.listingId,
           );
 
           await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
