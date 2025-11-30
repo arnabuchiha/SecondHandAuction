@@ -357,27 +357,38 @@ export class AuctionEngine {
    *
    * @param roomId - The ID of the room where the auction is held.
    * @param auctionId - The ID of the auction.
-   * @param listingId - The ID of the listing to be marked UNSOLD.
+   * @param listingIndex - The index of the listing to be marked UNSOLD.
    */
   private async markCurrentListingUnsold(
     roomId: string,
     auctionId: string,
-    listingId: string,
+    listingIndex: number,
   ): Promise<void> {
     try {
-      logger.debug(`Marking listing ${listingId} as UNSOLD.`);
+      logger.debug(`Marking listing at index ${listingIndex} as UNSOLD.`);
+      const auctionItems = await this.auctionService.getAuctionItems(auctionId);
+      if (auctionItems && auctionItems[listingIndex]) {
+        auctionItems[listingIndex].product.status = ProductStatus.UNSOLD;
 
-      // Update DB status
-      //AuctionV2
-      await this.auctionService.updateProductStatusByAuctionItem(
-        listingId,
-        ProductStatus.UNSOLD,
-      );
+        // Update DB status
+        //AuctionV1
+        // await this.auctionService.updateAuctionItemStatus(
+        //     auctionItems[listingIndex].id,
+        //     ProductStatus.UNSOLD
+        // );
 
-      // Notify participants that the product was not sold
-      await this.redisEventHandler.publishProductUnSold(roomId);
+        //AuctionV2
 
-      logger.info(`Listing ${listingId} is now UNSOLD.`);
+        await this.auctionService.updateProductStatusByAuctionItem(
+          auctionItems[listingIndex].id,
+          ProductStatus.UNSOLD,
+        );
+
+        // Notify participants that the product was not sold
+        await this.redisEventHandler.publishProductUnSold(roomId);
+
+        logger.info(`Listing at index ${listingIndex} is now UNSOLD.`);
+      }
     } catch (error) {
       logger.error(`Error marking listing as UNSOLD: ${error}`);
     }
@@ -728,16 +739,11 @@ export class AuctionEngine {
           if (this.intervalCache[roomId]) {
             clearInterval(this.intervalCache[roomId]);
           }
-          if (!auctionMetaLiveData.listingId) {
-            logger.info(
-              "Error on listing ID" + JSON.stringify(auctionMetaLiveData),
-            );
-            return;
-          }
+
           await this.markCurrentListingUnsold(
             roomId,
             auctionId,
-            auctionMetaLiveData.listingId,
+            auctionMetaLiveData.activeIndex,
           );
 
           await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
