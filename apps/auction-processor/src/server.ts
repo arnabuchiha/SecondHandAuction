@@ -13,6 +13,7 @@ import { AuctionStatus } from "@prisma/client";
 import prisma from "./config/prisma";
 import { KeyVRedisClient } from "./config/CacheManagerConfig";
 import { redisPub } from "./config/redis";
+import { Client } from "@upstash/qstash";
 
 class AuctionProcessor {
   private server: http.Server;
@@ -152,6 +153,7 @@ class AuctionProcessor {
 
     router.get("/start/:auctionId", async (req: any, res: any) => {
       console.log("started auction!!");
+
       try {
         let auctionId = req.params.auctionId;
         if (typeof auctionId !== "string") {
@@ -168,6 +170,16 @@ class AuctionProcessor {
           return res.status(404).json({
             message: "Auction not found",
           });
+        }
+
+        /**
+         * Delete Scheduled auction from Qstash
+         */
+        try {
+          const client = new Client({ token: process.env.QSTASH_TOKEN });
+          await client.schedules.delete(`auction-${auctionId}`);
+        } catch (error) {
+          logger.error(`Error during Qstash delete: ${error}`);
         }
 
         if (auction.status !== AuctionStatus.SCHEDULED) {
