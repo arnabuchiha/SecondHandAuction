@@ -152,10 +152,13 @@ class AuctionService {
   }
   async getAuctionItems(
     auctionId: string,
+    round: 1 | 2,
   ): Promise<AuctionItemWithDetails[] | null> {
+    const key =
+      round === 1 ? `auctionItems:${auctionId}` : `auctionItems2:${auctionId}`;
     const auctionItemIds = await this.cacheService.get<string[]>(
       // `auctionListings_${auctionId}`,
-      `auctionItems:${auctionId}`,
+      key,
     );
     if (!auctionItemIds) return null;
     //TODO: Add db call
@@ -264,6 +267,7 @@ class AuctionService {
    * and caches only those updated auction items.
    *
    * @param auctionId - The ID of the auction
+   * @param isRecovery - Flag for recovery of ongoing auction
    * @returns {Promise<string>} - Success or failure message
    */
   async queueInAuctionItemsInDBAndCache(

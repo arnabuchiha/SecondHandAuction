@@ -166,16 +166,25 @@ export class AuctionEngine {
       const { listingId, auctionId } = bidderMeta;
 
       //Checking multiple conditions before declaring the bid as a valid one.
+      const auctionMeta =
+        await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
 
-      // 1. Fetch auction listings
-      const auctionListings =
-        await this.auctionService.getAuctionItems(auctionId);
+      // 1. Get current auction meta
+      if (!auctionMeta) {
+        logger.warn(`No current auction meta found for room ${roomId}`);
+        return;
+      }
+      // 2. Fetch auction listings
+      const auctionListings = await this.auctionService.getAuctionItems(
+        auctionId,
+        auctionMeta?.currentRoundNumber,
+      );
       if (!auctionListings || auctionListings.length === 0) {
         logger.warn(`No listings found for auctionId ${auctionId}`);
         return;
       }
 
-      // 2. Find the specific listing being bid on
+      // 3. Find the specific listing being bid on
       const auctionListingForBid = auctionListings.find(
         (item) => item.id === listingId,
       );
@@ -184,7 +193,7 @@ export class AuctionEngine {
         return;
       }
 
-      // 3. Get auction data
+      // 4. Get auction data
       const auctionData =
         await this.auctionService.getAuctionInfoById(auctionId);
       if (!auctionData) {
@@ -192,7 +201,7 @@ export class AuctionEngine {
         return;
       }
 
-      // 4. Find the item index
+      // 5. Find the item index
       const itemIndex = auctionListings.findIndex(
         (item) => item.id === listingId,
       );
@@ -203,14 +212,15 @@ export class AuctionEngine {
         return;
       }
 
-      // 5. Get current auction meta
-      const auctionMeta =
-        await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
-      if (!auctionMeta) {
-        logger.warn(`No current auction meta found for room ${roomId}`);
+      // Check if the ticker has effectively ended this item (Race Condition Fix)
+      // If the current price is below minimum, the item is technically UNSOLD,
+      // even if the status hasn't updated to "UNSOLD" yet.
+      if (auctionMeta.currentPrice < auctionMeta.minimumPrice) {
+        logger.warn(
+          `Bid rejected: Price ${auctionMeta.currentPrice} is below minimum ${auctionMeta.minimumPrice}. Item is effectively UNSOLD.`,
+        );
         return;
       }
-
       // 6. Ensure the listing is in QUEUED state and in DB it is in QUEUED state
       if (auctionMeta.status !== "QUEUED") {
         logger.warn(`Listing is not in QUEUED state for room ${roomId}`);
@@ -366,7 +376,16 @@ export class AuctionEngine {
   ): Promise<void> {
     try {
       logger.debug(`Marking listing at index ${listingIndex} as UNSOLD.`);
-      const auctionItems = await this.auctionService.getAuctionItems(auctionId);
+      const auctionMeta =
+        await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+      if (!auctionMeta) {
+        logger.warn("Auction Meta not found");
+        return;
+      }
+      const auctionItems = await this.auctionService.getAuctionItems(
+        auctionId,
+        auctionMeta?.currentRoundNumber,
+      );
       if (auctionItems && auctionItems[listingIndex]) {
         auctionItems[listingIndex].product.status = ProductStatus.UNSOLD;
 
@@ -674,13 +693,14 @@ export class AuctionEngine {
           ...previousAuctionMeta,
           currentRoundNumber: 2, // switch to Round-2
           activeIndex: -1, // prepare() will advance to 0
-          maxIndex: requeued, // temporary; prepare() recalculates against fresh ids
+          maxIndex: requeued > 0 ? requeued - 1 : 0, // temporary; prepare() recalculates against fresh ids
           lastItemSold: false,
           listingId: "",
           listingLastRefreshed: Date.now(),
           timeElapsed: 0,
           decrementIteration: 0,
         });
+        await this.redisEventHandler.publishPreparingRound(roomId);
         await this.prepareNextProductInRoomIdWithDelay(roomId, auctionData.id, {
           intervalBetweenProducts: auctionData.intervalBetweenProducts,
           intervalBetweenSections: auctionData.intervalBetweenSections,
@@ -828,6 +848,15 @@ export class AuctionEngine {
 
       await this.auctionService.deleteAuctionItemsFromCacheAndDB(roomId);
       await this.auctionService.removeOngoingAuction(roomId);
+      const meta = await this.redisCacheService.get<AuctionMeta>(
+        `currentAuctionMeta:${roomId}`,
+      );
+      if (meta)
+        await this.auctionMetadataService.updateAuctionMeta({
+          ...meta,
+          status: "COMPLETED",
+        });
+      await this.delay(1000);
       await this.auctionMetadataService.deleteAuctionMeta(roomId);
       const updatedAuctionStatus: AuctionStatus = isForced
         ? "CANCELLED"

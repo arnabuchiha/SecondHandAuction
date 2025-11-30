@@ -19,7 +19,7 @@ export class CacheService {
       /**
        * Hardcoding TTL to 86400 seconds (1 day) for now
        */
-      await cache.set(key, value, 86400);
+      await cache.set(key, value);
       console.log(`Data successfully set for key: ${key}`);
     } catch (error) {
       console.error(`Error setting data for key ${key}:`, error);
