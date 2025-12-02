@@ -915,5 +915,49 @@ class AuctionService {
     });
     return status?.product?.status;
   }
+  async finalStatusCheckAndFix(auctionId: string): Promise<void> {
+    const soldProducts = await prisma.order.findMany({
+      where: {
+        auctionId: auctionId,
+      },
+      select: {
+        product: {
+          select: {
+            id: true,
+          },
+        },
+      },
+    });
+    const productIds = soldProducts.map((item) => item.product.id);
+    if (productIds.length !== 0)
+      await prisma.product.updateMany({
+        where: {
+          id: {
+            in: productIds,
+          },
+          OR: [
+            {
+              status: ProductStatus.QUEUED,
+            },
+            {
+              status: ProductStatus.UNSOLD,
+            },
+          ],
+        },
+        data: {
+          status: ProductStatus.SOLD,
+        },
+      });
+    else
+      await prisma.product.updateMany({
+        where: {
+          auctionId: auctionId,
+          status: ProductStatus.QUEUED,
+        },
+        data: {
+          status: ProductStatus.UNSOLD,
+        },
+      });
+  }
 }
 export default AuctionService;

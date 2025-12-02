@@ -844,6 +844,8 @@ export class AuctionEngine {
 
       if (isForced) {
         await this.auctionService.cancelInProgressProducts(roomId);
+      } else {
+        await this.auctionService.finalStatusCheckAndFix(roomId);
       }
 
       await this.auctionService.deleteAuctionItemsFromCacheAndDB(roomId);
