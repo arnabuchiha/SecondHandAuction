@@ -35,20 +35,37 @@ class AuctionService {
   async updateProductStatusByAuctionItem(
     auctionItemId: string,
     status: ProductStatus,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const ai = await prisma.auctionItem.findUnique({
       where: { id: auctionItemId },
       select: { productId: true },
     });
-    if (!ai) return;
+    if (!ai) return false;
     const orderExists = await prisma.order.findFirst({
       where: { productID: ai.productId },
     });
-    if (orderExists) return;
-    await prisma.product.update({
-      where: { id: ai.productId },
+    if (orderExists) return false;
+    const result = await prisma.product.updateMany({
+      where: {
+        id: ai.productId,
+        status: {
+          not: ProductStatus.SOLD,
+        },
+      },
       data: { status },
     });
+    await this.cacheService.updateNested(
+      `auctionItem:${auctionItemId}`,
+      "product.status",
+      status,
+    );
+    if (result.count === 0) {
+      logger.warn(
+        `Failed to mark item ${ai.productId} as ${status}. It might already be SOLD.`,
+      );
+      return false;
+    }
+    return true;
   }
 
   // Move all UNSOLD products to QUEUED --AuctionV2

@@ -39,6 +39,7 @@ export class AuctionEngine {
   private readonly intervalCache: Record<string, NodeJS.Timeout>;
   private readonly mutexLock: Lock;
   private readonly sellerServiceInstance: SellerService;
+  private roomQueues: Record<string, Promise<void>> = {};
 
   constructor(
     private readonly redisCacheService: CacheService,
@@ -68,6 +69,44 @@ export class AuctionEngine {
     this.intervalCache = {};
   }
 
+  /**
+   * SERIALIZER: This function ensures that 'task' is executed ONLY after
+   * all previous tasks in this room have finished.
+   */
+  private runSerialized(roomId: string, task: () => Promise<void>): void {
+    // Get the current tail of the queue (or a resolved promise if empty)
+    const previousTask = this.roomQueues[roomId] || Promise.resolve();
+
+    // Append the new task to the chain
+    const nextTask = previousTask.then(async () => {
+      try {
+        await task();
+      } catch (err) {
+        logger.error(`Error in serialized task for room ${roomId}: ${err}`);
+      }
+    });
+
+    // Update the tail reference
+    this.roomQueues[roomId] = nextTask;
+  }
+  private clearQueue(roomId: string) {
+    delete this.roomQueues[roomId];
+  }
+  // Helper to ensure we never have 2 tickers running for the same room
+  private startInterval(roomId: string, callback: () => void, ms: number) {
+    this.stopInterval(roomId);
+    logger.debug(`Starting ticker for room ${roomId}`);
+    this.intervalCache[roomId] = setInterval(callback, ms);
+  }
+
+  // Helper to cleanly kill a ticker
+  private stopInterval(roomId: string) {
+    if (this.intervalCache[roomId]) {
+      clearInterval(this.intervalCache[roomId]);
+      delete this.intervalCache[roomId];
+      logger.debug(`Stopped ticker for room ${roomId}`);
+    }
+  }
   /**
    * Starts the auction in the specified room by:
    * 1. Getting auction data from the service.
@@ -143,159 +182,167 @@ export class AuctionEngine {
     }
   };
   private handlePlaceBid = async (roomId: string, bidderMeta: BidderMeta) => {
-    const lockKey = `lock:auction:${bidderMeta.listingId}`;
-    const lockDuration = 5000; // 5 seconds as a fallback
+    this.runSerialized(roomId, async () => {
+      const lockKey = `lock:auction:${bidderMeta.listingId}`;
+      const lockDuration = 5000; // 5 seconds as a fallback
 
-    let lock: any = null;
+      let lock: any = null;
 
-    try {
-      logger.debug(
-        `Handling place bid in room ${roomId} with meta: ${JSON.stringify(bidderMeta)}`,
-      );
+      try {
+        logger.debug(
+          `Handling place bid in room ${roomId} with meta: ${JSON.stringify(bidderMeta)}`,
+        );
 
-      // Manually acquire the lock (no retry to fail fast if lock is held)
-      // If another user has the lock, this call will throw immediately.
-      /*
+        // Manually acquire the lock (no retry to fail fast if lock is held)
+        // If another user has the lock, this call will throw immediately.
+        /*
             Once the lock is acquired for a given key(here key is having a unique
             listingId which identifies which listing was the bid for. If again one more user tries to
             make a bid for the same listing then the lock won't allow it. Hence, preventing the race condition
             */
-      lock = await this.mutexLock.acquireOrFail(lockKey, lockDuration);
+        lock = await this.mutexLock.acquireOrFail(lockKey, lockDuration);
 
-      // Extract fields
-      const { listingId, auctionId } = bidderMeta;
+        // Extract fields
+        const { listingId, auctionId } = bidderMeta;
 
-      //Checking multiple conditions before declaring the bid as a valid one.
-      const auctionMeta =
-        await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+        //Checking multiple conditions before declaring the bid as a valid one.
+        const auctionMeta =
+          await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
 
-      // 1. Get current auction meta
-      if (!auctionMeta) {
-        logger.warn(`No current auction meta found for room ${roomId}`);
-        return;
-      }
-      // 2. Fetch auction listings
-      const auctionListings = await this.auctionService.getAuctionItems(
-        auctionId,
-        auctionMeta?.currentRoundNumber,
-      );
-      if (!auctionListings || auctionListings.length === 0) {
-        logger.warn(`No listings found for auctionId ${auctionId}`);
-        return;
-      }
-
-      // 3. Find the specific listing being bid on
-      const auctionListingForBid = auctionListings.find(
-        (item) => item.id === listingId,
-      );
-      if (!auctionListingForBid) {
-        logger.warn(`Listing ${listingId} not found in auction ${auctionId}`);
-        return;
-      }
-
-      // 4. Get auction data
-      const auctionData =
-        await this.auctionService.getAuctionInfoById(auctionId);
-      if (!auctionData) {
-        logger.warn(`No auction data found for auctionId ${auctionId}`);
-        return;
-      }
-
-      // 5. Find the item index
-      const itemIndex = auctionListings.findIndex(
-        (item) => item.id === listingId,
-      );
-      if (itemIndex === -1) {
-        logger.warn(
-          `Listing ${listingId} index not found in auction ${auctionId}`,
+        // 1. Get current auction meta
+        if (!auctionMeta) {
+          logger.warn(`No current auction meta found for room ${roomId}`);
+          return;
+        }
+        // 2. Fetch auction listings
+        const auctionListings = await this.auctionService.getAuctionItems(
+          auctionId,
+          auctionMeta?.currentRoundNumber,
         );
-        return;
-      }
+        if (!auctionListings || auctionListings.length === 0) {
+          logger.warn(`No listings found for auctionId ${auctionId}`);
+          return;
+        }
 
-      // Check if the ticker has effectively ended this item (Race Condition Fix)
-      // If the current price is below minimum, the item is technically UNSOLD,
-      // even if the status hasn't updated to "UNSOLD" yet.
-      if (auctionMeta.currentPrice < auctionMeta.minimumPrice) {
-        logger.warn(
-          `Bid rejected: Price ${auctionMeta.currentPrice} is below minimum ${auctionMeta.minimumPrice}. Item is effectively UNSOLD.`,
+        // 3. Find the specific listing being bid on
+        const auctionListingForBid = auctionListings.find(
+          (item) => item.id === listingId,
         );
-        return;
-      }
-      // 6. Ensure the listing is in QUEUED state and in DB it is in QUEUED state
-      if (auctionMeta.status !== "QUEUED") {
-        logger.warn(`Listing is not in QUEUED state for room ${roomId}`);
-        return;
-      }
-      const auctionItemStatus =
-        await this.auctionService.getProductStatus(listingId);
-      if (!auctionItemStatus || auctionItemStatus !== "QUEUED") {
-        logger.warn(
-          `Listing ${listingId} is not in QUEUED state for auction ${auctionId}`,
+        if (!auctionListingForBid) {
+          logger.warn(`Listing ${listingId} not found in auction ${auctionId}`);
+          return;
+        }
+
+        // 4. Get auction data
+        const auctionData =
+          await this.auctionService.getAuctionInfoById(auctionId);
+        if (!auctionData) {
+          logger.warn(`No auction data found for auctionId ${auctionId}`);
+          return;
+        }
+
+        // 5. Find the item index
+        const itemIndex = auctionListings.findIndex(
+          (item) => item.id === listingId,
         );
-        return;
-      }
-
-      // 7. Verify that the listing/auction match
-      if (
-        auctionMeta.listingId !== listingId ||
-        auctionMeta.auctionId !== auctionId
-      ) {
-        logger.warn(
-          `Bid for listing ${listingId} does not match current listing ${auctionMeta.listingId}`,
-        );
-        return;
-      }
-
-      // 8. Set current price from auction meta to the bidderMeta
-      bidderMeta.price = auctionMeta.currentPrice;
-
-      auctionMeta.lastItemSold = true;
-      // set AuctionMeta lastItemSold to false --
-      await this.auctionMetadataService.updateAuctionMeta(auctionMeta);
-
-      // 9. Mark as sold and notify
-      const updateStatus = await this.markCurrentListingSoldAndNotifyUsers(
-        listingId,
-        itemIndex,
-        roomId,
-        bidderMeta,
-        auctionMeta.currentRoundNumber,
-      );
-
-      // 10. If success, prepare the next product
-      if (updateStatus) {
-        await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
-          intervalBetweenProducts: auctionData.intervalBetweenProducts,
-          intervalBetweenSections: auctionData.intervalBetweenSections,
-        });
-      }
-    } catch (error: any) {
-      // If we failed to acquire the lock (e.g., another user owns it),
-      // redlock throws an error (usually "ExecutionError" or similar).
-      if (error.message === "ExecutionError") {
-        logger.warn(
-          `Failed to acquire lock for listing ${bidderMeta.listingId}. Another user likely already placed a bid.`,
-        );
-        // We return here so we don't proceed with the update logic.
-        return;
-      }
-
-      // Otherwise, log and re-throw unexpected errors
-      logger.error(`Error in handlePlaceBid: ${error}`);
-      throw error;
-    } finally {
-      // We release the lock ONLY after our code finishes (success or error).
-      if (lock) {
-        try {
-          await lock.release();
-          logger.debug(`Lock released for listing ${bidderMeta.listingId}`);
-        } catch (releaseError) {
-          logger.error(
-            `Error releasing the lock for listing ${bidderMeta.listingId}: ${releaseError}`,
+        if (itemIndex === -1) {
+          logger.warn(
+            `Listing ${listingId} index not found in auction ${auctionId}`,
           );
+          return;
+        }
+
+        if (auctionMeta.listingId !== bidderMeta.listingId) {
+          logger.warn(
+            `Bid rejected: Item changed from ${bidderMeta.listingId} to ${auctionListings[itemIndex].productId}`,
+          );
+          return;
+        }
+        // Check if the ticker has effectively ended this item (Race Condition Fix)
+        // If the current price is below minimum, the item is technically UNSOLD,
+        // even if the status hasn't updated to "UNSOLD" yet.
+        if (auctionMeta.currentPrice < auctionMeta.minimumPrice) {
+          logger.warn(
+            `Bid rejected: Price ${auctionMeta.currentPrice} is below minimum ${auctionMeta.minimumPrice}. Item is effectively UNSOLD.`,
+          );
+          return;
+        }
+        // 6. Ensure the listing is in QUEUED state and in DB it is in QUEUED state
+        if (auctionMeta.status !== "QUEUED") {
+          logger.warn(`Listing is not in QUEUED state for room ${roomId}`);
+          return;
+        }
+        const auctionItemStatus =
+          await this.auctionService.getProductStatus(listingId);
+        if (!auctionItemStatus || auctionItemStatus !== "QUEUED") {
+          logger.warn(
+            `Listing ${listingId} is not in QUEUED state for auction ${auctionId}`,
+          );
+          return;
+        }
+
+        // 7. Verify that the listing/auction match
+        if (
+          auctionMeta.listingId !== listingId ||
+          auctionMeta.auctionId !== auctionId
+        ) {
+          logger.warn(
+            `Bid for listing ${listingId} does not match current listing ${auctionMeta.listingId}`,
+          );
+          return;
+        }
+
+        // 8. Set current price from auction meta to the bidderMeta
+        bidderMeta.price = auctionMeta.currentPrice;
+
+        auctionMeta.lastItemSold = true;
+        // set AuctionMeta lastItemSold to false --
+        await this.auctionMetadataService.updateAuctionMeta(auctionMeta);
+        logger.info(`Selling product :${auctionListings[itemIndex].productId}`);
+        // 9. Mark as sold and notify
+        const updateStatus = await this.markCurrentListingSoldAndNotifyUsers(
+          listingId,
+          itemIndex,
+          roomId,
+          bidderMeta,
+          auctionMeta.currentRoundNumber,
+        );
+
+        // 10. If success, prepare the next product
+        if (updateStatus) {
+          await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
+            intervalBetweenProducts: auctionData.intervalBetweenProducts,
+            intervalBetweenSections: auctionData.intervalBetweenSections,
+          });
+        }
+      } catch (error: any) {
+        // If we failed to acquire the lock (e.g., another user owns it),
+        // redlock throws an error (usually "ExecutionError" or similar).
+        if (error.message === "ExecutionError") {
+          logger.warn(
+            `Failed to acquire lock for listing ${bidderMeta.listingId}. Another user likely already placed a bid.`,
+          );
+          // We return here so we don't proceed with the update logic.
+          return;
+        }
+
+        // Otherwise, log and re-throw unexpected errors
+        logger.error(`Error in handlePlaceBid: ${error}`);
+        throw error;
+      } finally {
+        // We release the lock ONLY after our code finishes (success or error).
+        if (lock) {
+          try {
+            await lock.release();
+            logger.debug(`Lock released for listing ${bidderMeta.listingId}`);
+          } catch (releaseError) {
+            logger.error(
+              `Error releasing the lock for listing ${bidderMeta.listingId}: ${releaseError}`,
+            );
+          }
         }
       }
-    }
+    });
   };
 
   /**
@@ -319,7 +366,7 @@ export class AuctionEngine {
     try {
       logger.debug(`Marking listing at index ${itemIndex} as SOLD.`);
       const { userId, socketId, listingId, price, auctionId } = bidderMeta;
-      this.clearExistingInterval(roomId);
+      this.stopInterval(roomId);
 
       // Store the updated state back into the cache (if needed)
       await this.auctionService.markAuctionItemSoldAndPlaceOrder(
@@ -368,20 +415,17 @@ export class AuctionEngine {
    * @param roomId - The ID of the room where the auction is held.
    * @param auctionId - The ID of the auction.
    * @param listingIndex - The index of the listing to be marked UNSOLD.
+   * @param auctionMeta - Current Auction Meta
    */
   private async markCurrentListingUnsold(
     roomId: string,
     auctionId: string,
     listingIndex: number,
-  ): Promise<void> {
+    auctionMeta: AuctionMeta,
+  ): Promise<boolean> {
     try {
       logger.debug(`Marking listing at index ${listingIndex} as UNSOLD.`);
-      const auctionMeta =
-        await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
-      if (!auctionMeta) {
-        logger.warn("Auction Meta not found");
-        return;
-      }
+
       const auctionItems = await this.auctionService.getAuctionItems(
         auctionId,
         auctionMeta?.currentRoundNumber,
@@ -398,18 +442,30 @@ export class AuctionEngine {
 
         //AuctionV2
 
-        await this.auctionService.updateProductStatusByAuctionItem(
-          auctionItems[listingIndex].id,
-          ProductStatus.UNSOLD,
-        );
-
-        // Notify participants that the product was not sold
-        await this.redisEventHandler.publishProductUnSold(roomId);
-
-        logger.info(`Listing at index ${listingIndex} is now UNSOLD.`);
+        const updateSuccess =
+          await this.auctionService.updateProductStatusByAuctionItem(
+            auctionItems[listingIndex].id,
+            ProductStatus.UNSOLD,
+          );
+        if (updateSuccess) {
+          // Notify participants that the product was not sold
+          await this.redisEventHandler.publishProductUnSold(roomId);
+          logger.info(
+            `Listing at index ${listingIndex} is now UNSOLD. Product Id: ${auctionItems[listingIndex].productId}`,
+          );
+        } else {
+          logger.info(
+            `Skipped UNSOLD event for ${auctionItems[listingIndex].productId} - Item was likely SOLD concurrently.`,
+          );
+          return false;
+        }
+        return true;
+      } else {
+        return false;
       }
     } catch (error) {
       logger.error(`Error marking listing as UNSOLD: ${error}`);
+      return false;
     }
   }
 
@@ -437,6 +493,19 @@ export class AuctionEngine {
 
     // First, a short fixed delay before announcing preparation
     setTimeout(async () => {
+      const meta =
+        await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+      if (
+        !meta &&
+        !(await this.auctionService
+          .getOngoingAuctions()
+          .then((l) => l?.includes(auctionId)))
+      ) {
+        logger.warn(
+          `Zombie Timeout detected in room ${roomId}. Auction is dead. Stopping.`,
+        );
+        return;
+      }
       await this.redisEventHandler.publishPreparingNext(roomId);
 
       // After publishing preparation message, wait for the intervalBetweenProducts before showing next product
@@ -468,7 +537,7 @@ export class AuctionEngine {
       );
 
       // 1) Stop any previous interval to avoid overlaps
-      this.clearExistingInterval(roomId);
+      this.stopInterval(roomId);
 
       // 2) Load the latest meta and auction data
       const previousAuctionMeta =
@@ -484,6 +553,7 @@ export class AuctionEngine {
         await this.auctionService.getAuctionInfoById(auctionId);
       if (!auctionData) {
         logger.warn(`No auction data found for auctionId ${auctionId}`);
+        await this.triggerAuctionEnd(auctionId, false);
         return;
       }
 
@@ -560,7 +630,16 @@ export class AuctionEngine {
         currentRound === 2
           ? activeAuctionItem.product.minPrice2
           : activeAuctionItem.product.minPrice1;
+      const effectiveMin = chosenMinPrice + auctionData.operationalCost / 100;
 
+      if (calculatedStartingPrice <= effectiveMin) {
+        logger.warn(
+          `Price Correction: ${calculatedStartingPrice} <= ${effectiveMin}. Bumping.`,
+        );
+        // Ensure it survives at least 1 tick
+        calculatedStartingPrice =
+          effectiveMin + auctionData.decrementPrice / 100;
+      }
       // 9) Build and persist the new meta for the now-QUEUED next product
       const newAuctionMeta: AuctionMeta = {
         activeIndex: nextProductIndex,
@@ -572,7 +651,7 @@ export class AuctionEngine {
         originalPrice: calculatedStartingPrice,
         currentPrice: calculatedStartingPrice,
         decrementPrice: auctionData.decrementPrice, // in cents; downstream divides by 100
-        minimumPrice: chosenMinPrice + auctionData.operationalCost / 100,
+        minimumPrice: effectiveMin,
         status: "QUEUED",
         decrementIteration: 0,
         decrementInterval: auctionData.decrementInterval, // seconds
@@ -596,6 +675,9 @@ export class AuctionEngine {
 
       await this.delay(delayTimer * 1000);
 
+      const checkMeta =
+        await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+      if (!checkMeta) return;
       // 11) Publish the first "tick" immediately so clients see the initial price,
       //     then start the decrement interval
       const updateHandler = this.priceUpdateHandler(
@@ -605,7 +687,8 @@ export class AuctionEngine {
       );
       await updateHandler();
 
-      this.intervalCache[roomId] = setInterval(
+      this.startInterval(
+        roomId,
         updateHandler,
         auctionData.decrementInterval * 1000,
       );
@@ -619,6 +702,7 @@ export class AuctionEngine {
    * @param roomId
    * @param previousAuctionMeta
    * @param auctionItemIds
+   * @param auctionData
    */
   // private checkAndHandleIfAuctionEnd = async (
   //     roomId: string,
@@ -661,6 +745,7 @@ export class AuctionEngine {
 
     if (!noNextItem) return false;
 
+    this.stopInterval(roomId);
     const isRound1 = (previousAuctionMeta.currentRoundNumber ?? 1) === 1;
     const allowsRound2 = (auctionData.auctionRound ?? 1) <= 2;
 
@@ -728,77 +813,91 @@ export class AuctionEngine {
     auctionData: Auction,
   ) => {
     return async () => {
-      try {
-        const auctionMetaLiveData =
-          await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+      this.runSerialized(roomId, async () => {
+        try {
+          const auctionMetaLiveData =
+            await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
 
-        if (!auctionMetaLiveData) {
-          logger.warn(
-            `No live auction meta found for room ${roomId}, clearing interval.`,
-          );
-          this.clearExistingInterval(roomId);
-          return;
-        }
-
-        const updatedPrice =
-          auctionMetaLiveData.originalPrice -
-          auctionMetaLiveData.decrementIteration *
-            (auctionMetaLiveData.decrementPrice / 100);
-
-        // If we've reached or passed the minimum price without a bid, mark UNSOLD and move on
-        if (updatedPrice < auctionMetaLiveData.minimumPrice) {
-          auctionMetaLiveData.lastItemSold = false;
-          // set AuctionMeta lastItemSold to false
-          await this.auctionMetadataService.updateAuctionMeta(
-            auctionMetaLiveData,
-          );
-
-          logger.info(
-            `Listing ${auctionMetaLiveData.listingId} reached minimum price without bids. Marking UNSOLD.`,
-          );
-          if (this.intervalCache[roomId]) {
-            clearInterval(this.intervalCache[roomId]);
+          if (!auctionMetaLiveData) {
+            logger.warn(
+              `No live auction meta found for room ${roomId}, clearing interval.`,
+            );
+            this.stopInterval(roomId);
+            return;
           }
 
-          await this.markCurrentListingUnsold(
+          const updatedPrice =
+            auctionMetaLiveData.originalPrice -
+            auctionMetaLiveData.decrementIteration *
+              (auctionMetaLiveData.decrementPrice / 100);
+
+          // If we've reached or passed the minimum price without a bid, mark UNSOLD and move on
+          if (updatedPrice < auctionMetaLiveData.minimumPrice) {
+            this.stopInterval(roomId);
+            auctionMetaLiveData.lastItemSold = false;
+            // set AuctionMeta lastItemSold to false
+            await this.auctionMetadataService.updateAuctionMeta(
+              auctionMetaLiveData,
+            );
+
+            logger.info(
+              `Listing ${auctionMetaLiveData.listingId} reached minimum price without bids. Marking UNSOLD.`,
+            );
+            if (this.intervalCache[roomId]) {
+              clearInterval(this.intervalCache[roomId]);
+            }
+            const auctionMeta =
+              await this.auctionMetadataService.getCurrentAuctionMeta(roomId);
+            if (!auctionMeta) {
+              logger.warn("Auction Meta not found");
+              return;
+            }
+            const didMarkUnsold = await this.markCurrentListingUnsold(
+              roomId,
+              auctionId,
+              auctionMetaLiveData.activeIndex,
+              auctionMeta,
+            );
+            if (!didMarkUnsold) {
+              logger.info("Ticker yielding control to Bidder (Item was Sold).");
+              return;
+            }
+
+            await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
+              intervalBetweenProducts: auctionData.intervalBetweenProducts,
+              intervalBetweenSections: auctionData.intervalBetweenSections,
+            });
+            return;
+          }
+
+          // If we haven't reached the minimum price, increment round number and update price
+          const updateddecrementIteration =
+            auctionMetaLiveData.decrementIteration + 1;
+          const newMetaForPublishing: AuctionMeta = {
+            ...auctionMetaLiveData,
+            listingLastRefreshed: Date.now(),
+            currentPrice: updatedPrice,
+            decrementIteration: updateddecrementIteration,
+          };
+
+          // Publish updated price to all clients
+          await this.redisEventHandler.publishPriceUpdate(
             roomId,
-            auctionId,
-            auctionMetaLiveData.activeIndex,
+            newMetaForPublishing,
           );
 
-          await this.prepareNextProductInRoomIdWithDelay(roomId, auctionId, {
-            intervalBetweenProducts: auctionData.intervalBetweenProducts,
-            intervalBetweenSections: auctionData.intervalBetweenSections,
-          });
-          return;
+          // Store the updated metadata in cache
+          await this.auctionMetadataService.updateAuctionMeta(
+            newMetaForPublishing,
+          );
+          logger.debug(
+            `Price updated for listing ${newMetaForPublishing.listingId} in room ${roomId}. Current price: ${updatedPrice}`,
+          );
+        } catch (err) {
+          logger.error(`Error in updateHandler: ${err}`);
+          this.stopInterval(roomId);
         }
-
-        // If we haven't reached the minimum price, increment round number and update price
-        const updateddecrementIteration =
-          auctionMetaLiveData.decrementIteration + 1;
-        const newMetaForPublishing: AuctionMeta = {
-          ...auctionMetaLiveData,
-          listingLastRefreshed: Date.now(),
-          currentPrice: updatedPrice,
-          decrementIteration: updateddecrementIteration,
-        };
-
-        // Publish updated price to all clients
-        await this.redisEventHandler.publishPriceUpdate(
-          roomId,
-          newMetaForPublishing,
-        );
-
-        // Store the updated metadata in cache
-        await this.auctionMetadataService.updateAuctionMeta(
-          newMetaForPublishing,
-        );
-        logger.debug(
-          `Price updated for listing ${newMetaForPublishing.listingId} in room ${roomId}. Current price: ${updatedPrice}`,
-        );
-      } catch (err) {
-        logger.error(`Error in updateHandler: ${err}`);
-      }
+      });
     };
   };
   /**
@@ -810,6 +909,7 @@ export class AuctionEngine {
     if (this.intervalCache[roomId]) {
       console.log("CLEAR INTERVAL RAN!");
       clearInterval(this.intervalCache[roomId]);
+      delete this.intervalCache[roomId];
     }
   }
 
@@ -834,7 +934,8 @@ export class AuctionEngine {
     // Clear any ongoing intervals for this room
 
     try {
-      if (this.intervalCache[roomId]) clearInterval(this.intervalCache[roomId]);
+      this.clearQueue(roomId);
+      this.stopInterval(roomId);
       if (!isForced)
         // Notify all clients that the auction has ended
         await this.redisEventHandler.publishAuctionEnd(roomId);
