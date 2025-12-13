@@ -6,6 +6,7 @@ import {
   AuctionStatus,
   Product,
   Prisma,
+  Category,
 } from "@prisma/client";
 import prisma from "../config/prisma";
 import { logger } from "./Logger";
@@ -257,22 +258,25 @@ class AuctionService {
   ): Promise<string[]> => {
     const ordered: string[] = [];
     const results = await Promise.all(
-      Object.entries(ProductQualification).map(([key, qualification]) =>
-        prisma.auctionItem.findMany({
-          where: {
-            auctionId,
-            ...(allowedItemIds ? { id: { in: allowedItemIds } } : {}),
-            product: {
-              ...(statusFilter ? { status: statusFilter } : {}),
-              qualification,
+      Object.values(ProductQualification).flatMap((qualification) =>
+        Object.values(Category).map((category) =>
+          prisma.auctionItem.findMany({
+            where: {
+              auctionId,
+              ...(allowedItemIds ? { id: { in: allowedItemIds } } : {}),
+              product: {
+                ...(statusFilter ? { status: statusFilter } : {}),
+                qualification,
+                category,
+              },
             },
-          },
-          orderBy: [
-            { startingPrice: "desc" },
-            { createdAt: "asc" }, // stable tie-breaker
-          ],
-          select: { id: true },
-        }),
+            orderBy: [
+              { startingPrice: "desc" },
+              { createdAt: "asc" }, // stable tie-breaker
+            ],
+            select: { id: true },
+          }),
+        ),
       ),
     );
 
