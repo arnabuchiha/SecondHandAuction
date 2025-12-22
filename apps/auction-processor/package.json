@@ -26,6 +26,7 @@
     "@prisma/client": "^5.22.0",
     "@types/ioredis": "4.28.10",
     "@types/node-schedule": "^2.1.7",
+    "@upstash/qstash": "^2.8.4",
     "cache-manager": "^6.4.2",
     "cacheable": "^1.8.10",
     "cors": "^2.8.5",

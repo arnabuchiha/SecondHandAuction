@@ -16,7 +16,10 @@ export class CacheService {
    */
   async set<T>(key: string, value: T, ttl?: number): Promise<void> {
     try {
-      await cache.set(key, value, ttl);
+      /**
+       * Hardcoding TTL to 86400 seconds (1 day) for now
+       */
+      await cache.set(key, value);
       console.log(`Data successfully set for key: ${key}`);
     } catch (error) {
       console.error(`Error setting data for key ${key}:`, error);
@@ -78,7 +81,7 @@ export class CacheService {
     } catch (error) {
       console.error(
         `Error retrieving nested data for key ${key} at path ${path}:`,
-        error
+        error,
       );
       throw error;
     }
@@ -106,7 +109,7 @@ export class CacheService {
         const key = keys[i];
         if (!current[key]) {
           throw new Error(
-            `Path ${keys.slice(0, i + 1).join(".")} does not exist.`
+            `Path ${keys.slice(0, i + 1).join(".")} does not exist.`,
           );
         }
         current = current[key];
@@ -116,12 +119,12 @@ export class CacheService {
 
       await this.set(key, data);
       console.log(
-        `Successfully updated nested value for key ${key} at path ${path}`
+        `Successfully updated nested value for key ${key} at path ${path}`,
       );
     } catch (error) {
       console.error(
         `Error updating nested data for key ${key} at path ${path}:`,
-        error
+        error,
       );
       throw error;
     }

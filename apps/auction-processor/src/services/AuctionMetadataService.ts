@@ -17,29 +17,39 @@ export class AuctionMetadataService {
   async getCurrentAuctionMeta(roomId: string): Promise<AuctionMeta | null> {
     return await this.cacheService.get<AuctionMeta>(
       // `currentAuctionMeta_${roomId}`,
-      `currentAuctionMeta:${roomId}`
+      `currentAuctionMeta:${roomId}`,
     );
   }
 
   public async insertAuctionMetaForDay(
     auctionId: string,
-    isRecovery: boolean = false
+    isRecovery: boolean = false,
   ) {
     try {
       let auctionMeta = currentAuctionMeta;
       if (isRecovery) {
-        const auctionItemIds = await this.auctionService.getAuctionItemIds(auctionId);
+        const roundNumber =
+          await this.auctionService.getAuctionRoundNumber(auctionId);
+        let auctionItemIds: string[] = [];
+        if (roundNumber === 2) {
+          auctionItemIds =
+            await this.auctionService.getQueuedAuctionItemIds(auctionId);
+        } else
+          auctionItemIds =
+            await this.auctionService.getAuctionItemIds(auctionId);
         if (auctionItemIds) {
           let found = false;
           for (let index = 0; index < auctionItemIds.length; index++) {
             const element = auctionItemIds[index];
-            const auctionItem = await this.auctionService.getAuctionItem(element);
+            const auctionItem =
+              await this.auctionService.getAuctionItem(element);
             if (!auctionItem) continue;
             if (
               auctionItem?.product.status !== ProductStatus.SOLD &&
               auctionItem?.product.status !== ProductStatus.UNSOLD
             ) {
-              const auctionData = await this.auctionService.getAuctionInfoById(auctionId);
+              const auctionData =
+                await this.auctionService.getAuctionInfoById(auctionId);
               if (!auctionData) throw new Error("No auction data found");
               auctionMeta = {
                 activeIndex: index - 1,
@@ -51,14 +61,18 @@ export class AuctionMetadataService {
                 originalPrice: auctionItem.startingPrice,
                 currentPrice: auctionItem.startingPrice,
                 decrementPrice: auctionData.decrementPrice,
-                minimumPrice: auctionItem.product.minPrice1 + auctionData.operationalCost / 100,
+                minimumPrice:
+                  (roundNumber === 2
+                    ? auctionItem.product.minPrice2
+                    : auctionItem.product.minPrice1) +
+                  auctionData.operationalCost / 100,
                 status: "QUEUED",
                 decrementIteration: 0,
                 decrementInterval: auctionData.decrementInterval,
                 sellerRating: 0,
                 lastItemSold: false,
                 qualification: auctionItem.product.qualification,
-                currentRoundNumber: 1, // AuctionV2
+                currentRoundNumber: (roundNumber ?? 1) as 1 | 2, // AuctionV2
               };
               found = true;
               break;
@@ -79,7 +93,7 @@ export class AuctionMetadataService {
 
       await this.cacheService.set(
         `currentAuctionMeta:${auctionId}`,
-        auctionMeta
+        auctionMeta,
       );
 
       return true;
@@ -93,7 +107,7 @@ export class AuctionMetadataService {
     console.log("Updating auction meta for", auctionMeta);
     await this.cacheService.set(
       `currentAuctionMeta:${auctionMeta.auctionId}`,
-      auctionMeta
+      auctionMeta,
     );
   };
   deleteAuctionMeta = async (auctionId: string) => {
